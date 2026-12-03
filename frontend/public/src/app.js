@@ -429,30 +429,85 @@ async function loadHistory(pid) {
     timeline.innerHTML = history.length ? history.map(h => '<div class="timeline-item"><div class="timeline-date">' + new Date(h.created_at).toLocaleString() + ' - ' + h.facility_name + '</div><div class="timeline-content"><strong>Dx:</strong> ' + h.diagnosis + '<br><strong>Sx:</strong> ' + h.symptoms + '<br><strong>Rx:</strong> ' + h.medications_prescribed + (h.blood_pressure ? '<br>BP: ' + h.blood_pressure : '') + (h.temperature ? ' | Temp: ' + h.temperature : '') + (h.heart_rate ? ' | HR: ' + h.heart_rate : '') + (h.weight ? ' | Wt: ' + h.weight : '') + '</div></div>').join('') : '<div style="color:#94a3b8;">No prior encounters.</div>';
   } catch (e) { timeline.innerHTML = '<div style="color:#ef4444;">Failed.</div>'; }
 }
+// Keep track of chart instances so we can destroy them before re-rendering
+let diagChartInstance = null;
+let timelineChartInstance = null;
+
 async function loadDashboard() {
   try {
     const data = await api.getAnalytics();
     
-    document.getElementById("stat-patients").textContent = data.total_patients || 0;
-    document.getElementById("stat-encounters").textContent = data.total_encounters || 0;
-    
-    const diagContainer = document.getElementById("stat-diagnoses");
-    if (data.top_diagnoses && data.top_diagnoses.length) {
-      diagContainer.innerHTML = data.top_diagnoses.map(d => 
-        `<div style="display:flex; justify-content:space-between; padding: 12px; border-bottom: 1px solid #334155;">
-          <span>${d.diagnosis}</span>
-          <strong style="color:#0ea5e9;">${d.count} cases</strong>
-        </div>`
-      ).join('');
-    } else {
-      diagContainer.innerHTML = '<div style="color:#94a3b8;">No diagnosis data yet.</div>';
+    // Update numbers
+    document.getElementById("stat-patients").textContent = data.total_patients;
+    document.getElementById("stat-encounters").textContent = data.total_encounters;
+
+    // --- CHART 1: TOP DIAGNOSES (Doughnut Chart) ---
+    const diagCanvas = document.getElementById('chartDiagnoses');
+    if (diagChartInstance) diagChartInstance.destroy(); // Destroy old chart if it exists
+
+    if (data.top_diagnoses && data.top_diagnoses.length > 0) {
+      const labels = data.top_diagnoses.map(d => d.diagnosis);
+      const counts = data.top_diagnoses.map(d => d.count);
+
+      diagChartInstance = new Chart(diagCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: counts,
+            backgroundColor: ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#e2e8f0' } }
+          }
+        }
+      });
     }
+
+    // --- CHART 2: ENCOUNTERS TIMELINE (Line Chart) ---
+    const timelineCanvas = document.getElementById('chartTimeline');
+    if (timelineChartInstance) timelineChartInstance.destroy(); // Destroy old chart if it exists
+
+    if (data.timeline && data.timeline.length > 0) {
+      const labels = data.timeline.map(t => t.date);
+      const counts = data.timeline.map(t => t.count);
+
+      timelineChartInstance = new Chart(timelineCanvas, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Encounters',
+            data: counts,
+            borderColor: '#0ea5e9',
+            backgroundColor: 'rgba(14, 165, 233, 0.2)',
+            borderWidth: 2,
+            tension: 0.3,
+            fill: true,
+            pointBackgroundColor: '#0ea5e9'
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+          },
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
   } catch (e) {
     console.warn("Could not load analytics:", e.message);
     document.getElementById("stat-patients").textContent = "-";
     document.getElementById("stat-encounters").textContent = "-";
-    document.getElementById("stat-diagnoses").innerHTML = '<div style="color:#94a3b8;">Failed to load analytics. Check connection.</div>';
   }
 }
-
 init();
