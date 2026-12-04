@@ -201,21 +201,44 @@ async function init() {
     }
   };
 
-  $("#btn-save-encounter").onclick = async () => {
+    $("#btn-save-encounter").onclick = async () => {
     if (!currentPatient) return;
+    
+    // Generate a fallback UUID if crypto.randomUUID is not available
+    const eventId = (typeof crypto !== 'undefined' && crypto.randomUUID) 
+        ? crypto.randomUUID() 
+        : Date.now().toString() + Math.random().toString();
+
     const enc = {
-      patient_id: currentPatient.patient_id, facility_name: "CHW_LOCAL", health_worker_id: "device",
-      symptoms: $("#enc-symptoms").value, diagnosis: $("#enc-diagnosis").value,
-      medications_prescribed: $("#enc-meds").value, blood_pressure: $("#enc-bp").value || null,
-      temperature: $("#enc-temp").value || null, heart_rate: $("#enc-hr").value || null,
-      weight: $("#enc-weight").value || null, client_event_id: crypto.randomUUID()
+      patient_id: currentPatient.patient_id, 
+      facility_name: "CHW_LOCAL", 
+      health_worker_id: "device",
+      symptoms: $("#enc-symptoms").value || "None", 
+      diagnosis: $("#enc-diagnosis").value || "None",
+      medications_prescribed: $("#enc-meds").value || "None", 
+      blood_pressure: $("#enc-bp").value || null,
+      temperature: $("#enc-temp").value || null, 
+      heart_rate: $("#enc-hr").value || null,
+      weight: $("#enc-weight").value || null, 
+      client_event_id: eventId
     };
+    
     try {
-      if (isOnline()) { await api.createEncounter(enc); toast("Saved!"); }
-      else { await queueEncounter(deviceKey, enc); toast("Queued offline"); }
-      $("#enc-symptoms").value = ""; $("#enc-diagnosis").value = ""; $("#enc-meds").value = "";
+      if (isOnline()) { 
+          await api.createEncounter(enc); 
+          toast("Saved!"); 
+      } else { 
+          await queueEncounter(deviceKey, enc); 
+          toast("Queued offline"); 
+      }
+      $("#enc-symptoms").value = ""; 
+      $("#enc-diagnosis").value = ""; 
+      $("#enc-meds").value = "";
       loadHistory(currentPatient.patient_id);
-    } catch (e) { toast("Failed: " + e.message); }
+    } catch (e) { 
+        console.error(e);
+        toast("Failed: " + e.message); 
+    }
   };
 
   $("#btn-save-vax").onclick = async () => {
