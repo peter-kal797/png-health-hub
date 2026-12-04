@@ -223,8 +223,9 @@ async function init() {
       client_event_id: eventId
     };
     
-    try {
+        try {
       if (isOnline()) { 
+          console.log("Sending encounter payload:", enc); // Helpful for debugging
           await api.createEncounter(enc); 
           toast("Saved!"); 
       } else { 
@@ -234,10 +235,16 @@ async function init() {
       $("#enc-symptoms").value = ""; 
       $("#enc-diagnosis").value = ""; 
       $("#enc-meds").value = "";
+      $("#enc-bp").value = "";
+      $("#enc-temp").value = "";
+      $("#enc-hr").value = "";
+      $("#enc-weight").value = "";
       loadHistory(currentPatient.patient_id);
     } catch (e) { 
-        console.error(e);
-        toast("Failed: " + e.message); 
+        console.error("Save encounter failed:", e);
+        // Show the actual error message from the backend
+        alert("Backend Error: " + e.message); 
+        toast("Failed to save"); 
     }
   };
 
