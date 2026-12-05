@@ -1,14 +1,16 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime
+import httpx
+import base64
 
 from ..database import get_db
 from ..models import Patient, Encounter, Vaccination
-from ..security.rbac import MO_or_admin, CurrentUser
+from ..security.rbac import MO_or_admin, CHW_or_above, CurrentUser
+from ..config import settings
 
 router = APIRouter(prefix="/api/v1/dhis2", tags=["dhis2"])
-
 
 @router.get("/summary")
 async def dhis2_summary(
@@ -45,3 +47,67 @@ async def dhis2_summary(
         "byDiagnosis": by_diagnosis,
         "byVaccine": by_vaccine,
     }
+
+@router.post("/export")
+async def export_to_dhis2(
+    db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(CHW_or_above),
+):
+    # 1. Get the summary data using the function above
+    summary = await dhis2_summary(db, user)
+    
+    # 2. Map local data to DHIS2 Data Elements
+    # (You MUST replace these UIDs with real ones from your DHIS2 instance)
+    # These are dummy UIDs for the DHIS2 Play server (Sierra Leone demo)
+    DATA_ELEMENT_MAP = {
+        "totalPatients": "fbfJHSPpUQD",   # Dummy UID
+        "totalEncounters": "cYeuwXTCPkU", # Dummy UID
+        "totalVaccinations": "Jtf34kNZhzP" # Dummy UID
+    }
+    ORG_UNIT = "DiszpKrYNg8" # Dummy Facility ID
+    
+    # 3. Build the DHIS2 dataValueSet payload
+    data_values = []
+    for key, value in summary["dataElements"].items():
+        if key in DATA_ELEMENT_MAP and value is not None:
+            data_values.append({
+                "dataElement": DATA_ELEMENT_MAP[key],
+                "orgUnit": ORG_UNIT,
+                "value": str(value)
+            })
+
+    payload = {
+        "dataSet": "pBOMPrpg1QX", # Dummy Dataset ID
+        "period": summary["reporting_period"].replace("-", ""), # DHIS2 format: YYYYMM
+        "orgUnit": ORG_UNIT,
+        "dataValues": data_values
+    }
+
+    # 4. Send to DHIS2 using Basic Auth
+    auth_string = f"{settings.DHIS2_USERNAME}:{settings.DHIS2_PASSWORD}"
+    auth_header = base64.b64encode(auth_string.encode()).decode()
+    
+    headers = {
+        "Authorization": f"Basic {auth_header}",
+        "Content-Type": "application/json"
+    }
+
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{settings.DHIS2_URL}/api/dataValueSets",
+                json=payload,
+                headers=headers,
+                timeout=10.0
+            )
+
+        if response.status_code not in [200, 201]:
+            raise HTTPException(status_code=500, detail=f"DHIS2 Error: {response.text}")
+            
+        return {
+            "status": "success", 
+            "message": "Data exported to DHIS2 successfully",
+            "dhis2_response": response.json()
+        }
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=502, detail=f"DHIS2 Connection Error: {exc}")

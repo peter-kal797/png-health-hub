@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     SMS_MASTER_PSK: str
     CORS_ORIGINS: str = "http://localhost:5173"
     LOG_LEVEL: str = "INFO"
+    DHIS2_URL: str = "https://play.dhis2.org/2.40.1"  # Default to DHIS2 Play Server
+    DHIS2_USERNAME: str = "admin"
+    DHIS2_PASSWORD: str = "district"
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False)
 

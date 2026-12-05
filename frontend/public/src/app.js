@@ -78,14 +78,17 @@ async function init() {
 
   $("#btn-logout").onclick = () => { clearToken(); location.reload(); };
 
-  $("#btn-search").onclick = async () => {
+    $("#btn-search").onclick = async () => {
     const q = $("#search-input").value.trim();
-    if (!q) return;
+    // No longer return early if q is empty!
     try {
       const results = await api.searchPatients(q);
       const list = $("#patient-list");
       list.innerHTML = "";
-      if (!results.length) { list.innerHTML = '<div style="padding:16px;text-align:center;color:#94a3b8;">No patients found.</div>'; return; }
+      if (!results.length) { 
+        list.innerHTML = '<div style="padding:16px;text-align:center;color:#94a3b8;">No patients found.</div>'; 
+        return; 
+      }
       results.forEach(p => {
         const div = document.createElement("div");
         div.className = "patient-item";

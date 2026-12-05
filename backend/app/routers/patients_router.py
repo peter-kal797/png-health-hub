@@ -12,17 +12,23 @@ router = APIRouter(prefix="/api/v1/patients", tags=["patients"])
 
 @router.get("", response_model=list[PatientOut])
 async def search_patients(
-    q: str = Query(..., min_length=2),
+    q: str = Query("", min_length=0), # Changed from default Query(...) to allow empty strings
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(CHW_or_above),
 ):
-    query = select(Patient).where(
-        or_(
-            Patient.first_name.ilike(f"%{q}%"),
-            Patient.last_name.ilike(f"%{q}%"),
-            Patient.patient_id.ilike(f"%{q}%")
-        )
-    ).limit(20)
+    if q:
+        # If there is a query, search by name or ID
+        query = select(Patient).where(
+            or_(
+                Patient.first_name.ilike(f"%{q}%"),
+                Patient.last_name.ilike(f"%{q}%"),
+                Patient.patient_id.ilike(f"%{q}%")
+            )
+        ).limit(50)
+    else:
+        # If query is empty, return the most recent 50 patients
+        query = select(Patient).order_by(Patient.created_at.desc()).limit(50)
+        
     result = await db.execute(query)
     return result.scalars().all()
 
