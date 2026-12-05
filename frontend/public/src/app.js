@@ -355,6 +355,21 @@ async function init() {
       printWindow.document.close(); printWindow.print();
     } catch (e) { toast("Failed: " + e.message); }
   };
+
+    $("#btn-dhis2-export").onclick = async () => {
+    const btn = $("#btn-dhis2-export");
+    btn.textContent = "Exporting...";
+    btn.disabled = true;
+    try {
+      const res = await api.exportToDhis2();
+      alert("Success: " + res.message);
+    } catch (e) {
+      alert("DHIS2 Export Failed: " + e.message + "\n\n(Note: This is expected if you haven't mapped real DHIS2 Data Element IDs yet).");
+    } finally {
+      btn.textContent = "Push to DHIS2";
+      btn.disabled = false;
+    }
+  };
 }
 
 async function loadInboundReferrals() {

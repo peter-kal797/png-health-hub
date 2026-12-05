@@ -56,4 +56,5 @@ export const api = {
   createReferral: (body) => request("/api/v1/referrals", { method: "POST", body: JSON.stringify(body) }),
   listInbound: (facility) => request(`/api/v1/referrals/inbound/${encodeURIComponent(facility)}`),
   acceptReferral: (id) => request(`/api/v1/referrals/${encodeURIComponent(id)}/accept`, { method: "POST" }),
+    exportToDhis2: () => request("/api/v1/dhis2/export", { method: "POST" }),
 };
