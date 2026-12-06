@@ -57,14 +57,12 @@ async def export_to_dhis2(
     summary = await dhis2_summary(db, user)
     
     # 2. Map local data to DHIS2 Data Elements
-    # (You MUST replace these UIDs with real ones from your DHIS2 instance)
-    # These are dummy UIDs for the DHIS2 Play server (Sierra Leone demo)
     DATA_ELEMENT_MAP = {
-        "totalPatients": "fbfJHSPpUQD",   # Dummy UID
-        "totalEncounters": "cYeuwXTCPkU", # Dummy UID
-        "totalVaccinations": "Jtf34kNZhzP" # Dummy UID
+        "totalPatients": "fbfJHSPpUQD",
+        "totalEncounters": "cYeuwXTCPkU",
+        "totalVaccinations": "Jtf34kNZhzP"
     }
-    ORG_UNIT = "DiszpKrYNg8" # Dummy Facility ID
+    ORG_UNIT = "DiszpKrYNg8"
     
     # 3. Build the DHIS2 dataValueSet payload
     data_values = []
@@ -77,8 +75,8 @@ async def export_to_dhis2(
             })
 
     payload = {
-        "dataSet": "pBOMPrpg1QX", # Dummy Dataset ID
-        "period": summary["reporting_period"].replace("-", ""), # DHIS2 format: YYYYMM
+        "dataSet": "pBOMPrpg1QX",
+        "period": summary["reporting_period"].replace("-", ""),
         "orgUnit": ORG_UNIT,
         "dataValues": data_values
     }
@@ -101,8 +99,20 @@ async def export_to_dhis2(
                 timeout=10.0
             )
 
+        # THIS BLOCK IS NOW PROPERLY ALIGNED
         if response.status_code not in [200, 201]:
-            raise HTTPException(status_code=500, detail=f"DHIS2 Error: {response.text}")
+            error_detail = "DHIS2 rejected the payload. Check your Data Element UIDs."
+            try:
+                error_json = response.json()
+                if "message" in error_json:
+                    error_detail = error_json["message"]
+            except Exception:
+                pass
+            
+            raise HTTPException(
+                status_code=response.status_code, 
+                detail=error_detail
+            )
             
         return {
             "status": "success", 
