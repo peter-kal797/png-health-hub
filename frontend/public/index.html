@@ -34,6 +34,13 @@
     .timeline-item { border-left: 2px solid var(--border); padding-left: 16px; margin-bottom: 16px; }
     .timeline-date { font-size: 0.85rem; color: #94a3b8; margin-bottom: 4px; }
     .timeline-content { background: var(--card); padding: 12px; border-radius: 6px; }
+        /* VHA Mode Hides Complex Tabs */
+    .vha-mode [data-tab="tab-operations"],
+    .vha-mode [data-tab="tab-referrals"] { display: none !important; }
+    /* VHA Mode hides specific form sections */
+    .vha-mode #tab-encounter .card:nth-child(1) > div:nth-child(3),
+    .vha-mode #tab-encounter .card:nth-child(1) > div:nth-child(4),
+    .vha-mode #tab-encounter .card:nth-child(1) > div:nth-child(5) { display: none !important; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="/src/qrcode.min.js"></script>
@@ -60,6 +67,9 @@
         <div id="sync-badge" class="badge hidden" style="background: #ef4444; color: white; cursor: pointer;">
           Pending: <span id="sync-count">0</span>
         </div>
+                <button id="btn-vha-toggle" style="width: auto; padding: 4px 12px; background: transparent; border: 1px solid #10b981; color: #10b981; font-size: 12px; margin: 0;">
+          Toggle VHA Mode
+        </button>
         <span class="badge" id="user-badge">Logged In</span>
         <button id="btn-logout" style="width: auto; padding: 6px 12px; background: transparent; border: 1px solid #ef4444; color: #ef4444;">Logout</button>
       </div>

@@ -64,6 +64,15 @@ async function init() {
   deviceKey = await getDeviceKey("123456");
   $("#sync-badge").onclick = flushQueue;
   checkQueue();
+    // VHA Mode Toggle
+  const isVhaMode = localStorage.getItem("hub_vha_mode") === "true";
+  if (isVhaMode) document.body.classList.add("vha-mode");
+  
+  $("#btn-vha-toggle").onclick = () => {
+    const current = localStorage.getItem("hub_vha_mode") === "true";
+    localStorage.setItem("hub_vha_mode", !current);
+    location.reload(); // Reload to apply CSS changes cleanly
+  };
 
   $("#btn-login").onclick = async () => {
     try {
@@ -207,6 +216,21 @@ async function init() {
     $("#btn-save-encounter").onclick = async () => {
     if (!currentPatient) return;
     
+        // RED FLAG ALERTS
+    const symptoms = ($("#enc-symptoms").value || "").toLowerCase();
+    const diagnosis = ($("#enc-diagnosis").value || "").toLowerCase();
+    
+    let redFlag = null;
+    if (symptoms.includes("cough") && (symptoms.includes("2 weeks") || symptoms.includes("3 weeks") || symptoms.includes("blood"))) {
+        redFlag = "Suspected TB: Cough > 2 weeks or hemoptysis detected. Please create a referral immediately.";
+    } else if (symptoms.includes("fever") && symptoms.includes("chills")) {
+        redFlag = "Suspected Malaria: Fever + Chills. Please check RDT or create a referral.";
+    }
+
+    if (redFlag) {
+        const proceed = confirm(`⚠️ CLINICAL ALERT ⚠️\n\n${redFlag}\n\nDo you want to proceed with saving this encounter?`);
+        if (!proceed) return; // Stop saving if they cancel
+    }
     // Generate a fallback UUID if crypto.randomUUID is not available
     const eventId = (typeof crypto !== 'undefined' && crypto.randomUUID) 
         ? crypto.randomUUID() 
@@ -415,7 +439,19 @@ async function loadInboundReferrals() {
     const refs = await api.listInbound(facility);
     const container = document.getElementById("inbound-list");
     if (!refs.length) { container.innerHTML = '<div style="color:#94a3b8;">No pending referrals.</div>'; return; }
-    container.innerHTML = refs.map(r => '<div style="padding:12px;border-bottom:1px solid #334155;"><strong>' + r.patient_id + '</strong> - ' + r.reason + '<br><span style="color:#94a3b8;">From: ' + r.from_facility + '</span><button onclick="acceptReferral(\'' + r.id + '\')" style="width:auto;margin-top:8px;padding:6px 12px;background:#10b981;color:white;font-size:12px;">Accept</button></div>').join('');
+    
+    container.innerHTML = refs.map(r => `
+      <div style="padding:12px;border-bottom:1px solid #334155;">
+        <strong>${r.patient_id}</strong> - ${r.reason}<br>
+        <span style="color:#94a3b8;">From: ${r.from_facility}</span>
+        <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+            <span style="font-size:12px; padding:4px 8px; border-radius:4px; background:${r.status === 'ACCEPTED' ? '#10b981' : '#ef4444'}; color:white;">
+                ${r.status}
+            </span>
+            ${r.status === 'PENDING' ? `<button onclick="acceptReferral('${r.id}')" style="width:auto; padding:4px 8px; background:#0ea5e9; color:white; font-size:12px;">Accept</button>` : ''}
+        </div>
+      </div>
+    `).join('');
   } catch (e) { console.error(e); }
 }
 
