@@ -370,6 +370,43 @@ async function init() {
       btn.disabled = false;
     }
   };
+
+    $("#btn-load-summary").onclick = async () => {
+    const btn = $("#btn-load-summary");
+    const container = $("#dhis2-summary-container");
+    
+    btn.textContent = "Loading...";
+    btn.disabled = true;
+    
+    try {
+      const summary = await api.getDhis2Summary();
+      
+      // Render Provinces
+      const provHTML = summary.byProvince.length 
+        ? summary.byProvince.map(p => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #334155;"><span>${p.province}</span><strong>${p.count}</strong></div>`).join('')
+        : '<div style="color:#94a3b8;">No data</div>';
+      $("#summary-province").innerHTML = provHTML;
+
+      // Render Diagnoses
+      const diagHTML = summary.byDiagnosis.length 
+        ? summary.byDiagnosis.map(d => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #334155;"><span>${d.diagnosis}</span><strong>${d.count}</strong></div>`).join('')
+        : '<div style="color:#94a3b8;">No data</div>';
+      $("#summary-diagnosis").innerHTML = diagHTML;
+
+      // Render Vaccines
+      const vaxHTML = summary.byVaccine.length 
+        ? summary.byVaccine.map(v => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #334155;"><span>${v.vaccine}</span><strong>${v.count}</strong></div>`).join('')
+        : '<div style="color:#94a3b8;">No data</div>';
+      $("#summary-vaccine").innerHTML = vaxHTML;
+
+      container.style.display = "block";
+    } catch (e) {
+      alert("Failed to load summary: " + e.message);
+    } finally {
+      btn.textContent = "Load Summary";
+      btn.disabled = false;
+    }
+  };
 }
 
 async function loadInboundReferrals() {

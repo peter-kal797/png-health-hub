@@ -20,7 +20,7 @@ async def dhis2_summary(
     province_q = await db.execute(
         select(Patient.home_province, func.count(Patient.patient_id)).group_by(Patient.home_province)
     )
-    by_province = [{"province": r[0], "count": r[1]} for r in province_q.all()]
+    by_province = [{"province": r[0] or "Unknown", "count": r[1]} for r in province_q.all()]
 
     diag_q = await db.execute(
         select(Encounter.diagnosis, func.count(Encounter.encounter_id))
@@ -28,20 +28,20 @@ async def dhis2_summary(
         .order_by(func.count(Encounter.encounter_id).desc())
         .limit(20)
     )
-    by_diagnosis = [{"diagnosis": r[0], "count": r[1]} for r in diag_q.all()]
+    by_diagnosis = [{"diagnosis": r[0] or "Unknown", "count": r[1]} for r in diag_q.all()]
 
     vax_q = await db.execute(
         select(Vaccination.vaccine_name, func.count(Vaccination.id)).group_by(Vaccination.vaccine_name)
     )
-    by_vaccine = [{"vaccine": r[0], "count": r[1]} for r in vax_q.all()]
+    by_vaccine = [{"vaccine": r[0] or "Unknown", "count": r[1]} for r in vax_q.all()]
 
     return {
         "generated_at": datetime.utcnow().isoformat(),
         "reporting_period": datetime.utcnow().strftime("%Y-%m"),
         "dataElements": {
-            "totalPatients": await db.scalar(select(func.count(Patient.patient_id))),
-            "totalEncounters": await db.scalar(select(func.count(Encounter.encounter_id))),
-            "totalVaccinations": await db.scalar(select(func.count(Vaccination.id))),
+            "totalPatients": await db.scalar(select(func.count(Patient.patient_id))) or 0,
+            "totalEncounters": await db.scalar(select(func.count(Encounter.encounter_id))) or 0,
+            "totalVaccinations": await db.scalar(select(func.count(Vaccination.id))) or 0,
         },
         "byProvince": by_province,
         "byDiagnosis": by_diagnosis,

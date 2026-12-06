@@ -239,7 +239,7 @@
             </div>
           </div>
 
-          <!-- DASHBOARD IS NOW CORRECTLY NESTED INSIDE patient-details -->
+                    <!-- DASHBOARD IS NOW CORRECTLY NESTED INSIDE patient-details -->
           <div id="tab-dashboard" class="tab-content hidden">
             <div class="card">
               <h2 style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
@@ -268,6 +268,30 @@
                 <div style="background: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid #334155;">
                   <h3 style="margin-top: 0; font-size: 1rem; color: #94a3b8;">Encounters (Last 7 Days)</h3>
                   <canvas id="chartTimeline"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- NEW DHIS2 SUMMARY SECTION (NOW INSIDE THE DASHBOARD TAB) -->
+            <div class="card" style="background: #1e293b; border: 1px solid #8b5cf6;">
+              <h2 style="color: #8b5cf6; display: flex; justify-content: space-between; align-items: center;">
+                National Health Report (DHIS2 Format)
+                <button id="btn-load-summary" style="width: auto; padding: 8px 16px; background: #8b5cf6; color: white; font-size: 12px;">Load Summary</button>
+              </h2>
+              <div id="dhis2-summary-container" style="display: none; margin-top: 16px;">
+                <div class="grid-2">
+                  <div>
+                    <h3 style="font-size: 0.9rem; color: #94a3b8;">By Province</h3>
+                    <div id="summary-province"></div>
+                  </div>
+                  <div>
+                    <h3 style="font-size: 0.9rem; color: #94a3b8;">By Diagnosis</h3>
+                    <div id="summary-diagnosis"></div>
+                  </div>
+                </div>
+                <div style="margin-top: 16px;">
+                  <h3 style="font-size: 0.9rem; color: #94a3b8;">By Vaccine</h3>
+                  <div id="summary-vaccine"></div>
                 </div>
               </div>
             </div>
