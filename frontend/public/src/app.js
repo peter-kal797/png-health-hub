@@ -61,6 +61,19 @@ window.addEventListener('online', updateNetworkStatus);
 window.addEventListener('offline', updateNetworkStatus);
 
 async function init() {
+  // --- NEW: Auto-login if token exists ---
+  const savedToken = localStorage.getItem("hub_jwt");
+  const savedFacility = localStorage.getItem("hub_facility");
+  
+  if (savedToken) {
+    // We have a token, skip the login screen!
+    $("#login-view").classList.add("hidden");
+    $("#app-view").classList.remove("hidden");
+    // We don't have the full_name saved in local storage, so we use a generic greeting or username
+    $("#user-badge").textContent = "Clinician"; 
+    toast("Welcome back");
+  }
+
   deviceKey = await getDeviceKey("123456");
   $("#sync-badge").onclick = flushQueue;
   checkQueue();
