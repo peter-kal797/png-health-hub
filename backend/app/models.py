@@ -162,3 +162,13 @@ class NutritionRecord(Base):
     height_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
     status: Mapped[str] = mapped_column(String(50), nullable=False) # NORMAL, MAM, SAM
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class DOTSLog(Base):
+    __tablename__ = "dots_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    patient_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    observed_by: Mapped[str] = mapped_column(String(150), nullable=False)
+    observed_date: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

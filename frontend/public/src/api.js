@@ -60,4 +60,6 @@ export const api = {
       getDhis2Summary: () => request("/api/v1/dhis2/summary"),
         addNutrition: (body) => request("/api/v1/clinical/nutrition", { method: "POST", body: JSON.stringify(body) }),
   listNutrition: (id) => request(`/api/v1/clinical/nutrition/${encodeURIComponent(id)}`),
+    addDots: (body) => request("/api/v1/clinical/dots", { method: "POST", body: JSON.stringify(body) }),
+  listDots: (id) => request(`/api/v1/clinical/dots/${encodeURIComponent(id)}`),
 };

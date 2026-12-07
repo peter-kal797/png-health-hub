@@ -483,6 +483,21 @@ async function init() {
       loadNutrition(currentPatient.patient_id);
     } catch (e) { alert("Failed: " + e.message); }
   };
+
+    $("#btn-save-dots").onclick = async () => {
+    if (!currentPatient) return;
+    const body = {
+      patient_id: currentPatient.patient_id,
+      observed_by: $("#dots-by").value || "CHW",
+      observed_date: $("#dots-date").value || new Date().toISOString().split('T')[0]
+    };
+    try {
+      await api.addDots(body);
+      toast("DOTS observation logged!");
+      $("#dots-by").value = "";
+      loadDots(currentPatient.patient_id);
+    } catch (e) { toast("Failed: " + e.message); }
+  };
 }
 
 async function loadInboundReferrals() {
@@ -559,6 +574,22 @@ async function loadVaccines(pid) {
   } catch (e) { timeline.innerHTML = '<div style="color:#ef4444;">Failed.</div>'; }
 }
 
+async function loadDots(pid) {
+  const timeline = $("#dots-timeline");
+  timeline.innerHTML = '<div style="color:#94a3b8;">Loading...</div>';
+  try {
+    const history = await api.listDots(pid);
+    timeline.innerHTML = history.length ? history.map(d => `
+      <div class="timeline-item">
+        <div class="timeline-date">${d.observed_date}</div>
+        <div class="timeline-content">
+          <strong>Observed by:</strong> ${d.observed_by}
+        </div>
+      </div>
+    `).join('') : '<div style="color:#94a3b8;">No DOTS logs.</div>';
+  } catch (e) { timeline.innerHTML = '<div style="color:#ef4444;">Failed.</div>'; }
+}
+
 async function loadNutrition(pid) {
   const timeline = $("#nut-timeline");
   timeline.innerHTML = '<div style="color:#94a3b8;">Loading...</div>';
@@ -613,6 +644,7 @@ async function selectPatient(patient) {
   try { loadGuidelines(); } catch (e) { console.error(e); }
   try { loadDashboard(); } catch (e) { console.error(e); }
     try { loadNutrition(patient.patient_id); } catch (e) { console.error(e); }
+      try { loadDots(patient.patient_id); } catch (e) { console.error(e); }
 }
 
 async function loadHistory(pid) {

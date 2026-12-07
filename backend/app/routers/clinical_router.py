@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
 from ..database import get_db
-from ..models import Patient, Vaccination, MaternalRecord, NutritionRecord
+from ..models import Patient, Vaccination, MaternalRecord, NutritionRecord, DOTSLog
 from ..schemas import VaccinationIn, VaccinationOut, MaternalRecordIn, MaternalRecordOut
 from ..security.rbac import CHW_or_above, CurrentUser
 
@@ -103,4 +103,36 @@ async def list_nutrition_records(
     user: CurrentUser = Depends(CHW_or_above),
 ):
     q = await db.execute(select(NutritionRecord).where(NutritionRecord.patient_id == patient_id).order_by(NutritionRecord.created_at.desc()))
+    return q.scalars().all()
+
+# ---------------- DOTS (TB Adherence) ----------------
+@router.post("/dots", status_code=201)
+async def add_dots_log(
+    body: dict,
+    db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(CHW_or_above),
+):
+    from ..models import DOTSLog
+    import datetime
+    
+    obs_date = body.get("observed_date") or datetime.date.today().isoformat()
+    
+    rec = DOTSLog(
+        patient_id=body["patient_id"],
+        observed_by=body.get("observed_by") or user.full_name or "CHW",
+        observed_date=obs_date
+    )
+    db.add(rec)
+    await db.commit()
+    await db.refresh(rec)
+    return rec
+
+@router.get("/dots/{patient_id}")
+async def list_dots_logs(
+    patient_id: str,
+    db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(CHW_or_above),
+):
+    from ..models import DOTSLog
+    q = await db.execute(select(DOTSLog).where(DOTSLog.patient_id == patient_id).order_by(DOTSLog.observed_date.desc()))
     return q.scalars().all()

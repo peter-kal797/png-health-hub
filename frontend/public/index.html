@@ -156,6 +156,20 @@
               <button id="btn-save-encounter">Save Encounter</button>
             </div>
             <div class="card"><h2>Clinical History</h2><div id="encounter-timeline"></div></div>
+                        <!-- DOTS TB ADHERENCE TRACKER -->
+            <div class="card" style="border: 1px solid #f59e0b;">
+              <h2 style="color: #f59e0b;">TB Treatment Adherence (DOTS)</h2>
+              <p style="font-size: 14px; color: #94a3b8;">Log daily observed therapy for TB patients.</p>
+              
+              <div class="grid-2">
+                <div><div class="label">Observed By</div><input id="dots-by" placeholder="CHW Name" /></div>
+                <div><div class="label">Date</div><input id="dots-date" type="date" /></div>
+              </div>
+              <button id="btn-save-dots" style="background: #f59e0b; color: #00243a;">Log DOTS Observation</button>
+              
+              <h3 style="margin-top: 24px;">Adherence History</h3>
+              <div id="dots-timeline"></div>
+            </div>
           </div>
 
           <div id="tab-vaccines" class="tab-content hidden">
