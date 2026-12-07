@@ -2,46 +2,53 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>PNG Health Hub - 20261103055907</title>
+  <title>PNG HealthLink - National Clinical Information System</title>
   <link rel="icon" href="data:,">
   <link rel="manifest" href="/manifest.json" />
   <style>
-    :root { color-scheme: dark; --primary: #0ea5e9; --bg: #0f172a; --card: #1e293b; --border: #334155; }
+    :root { 
+      color-scheme: light; 
+      --primary: #1e3a8a; 
+      --secondary: #059669; 
+      --alert: #dc2626; 
+      --bg: #f8fafc; 
+      --card: #ffffff; 
+      --border: #cbd5e1; 
+      --text: #0f172a;
+      --text-muted: #64748b;
+    }
     * { box-sizing: border-box; }
-    body { font-family: system-ui, sans-serif; margin: 0; background: var(--bg); color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; }
-    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #020617; border-bottom: 1px solid var(--border); }
-    .badge { background: #10b981; color: #022c22; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: var(--primary); border-bottom: 3px solid var(--secondary); color: white; }
+    header h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; }
+    .badge { background: var(--secondary); color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
     main { display: flex; flex: 1; overflow: hidden; }
     .left-pane { width: 350px; border-right: 1px solid var(--border); display: flex; flex-direction: column; background: var(--card); }
-    .right-pane { flex: 1; padding: 24px; overflow-y: auto; }
-    input, select, button { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: #e2e8f0; font-family: inherit; }
-    button { background: var(--primary); color: #00243a; font-weight: 600; cursor: pointer; border: none; }
-    .btn-secondary { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 24px; }
-    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--primary); }
+    .right-pane { flex: 1; padding: 24px; overflow-y: auto; background: var(--bg); }
+    input, select, button { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 6px; border: 1px solid var(--border); background: white; color: var(--text); font-family: inherit; font-size: 14px; }
+    button { background: var(--primary); color: white; font-weight: 600; cursor: pointer; border: none; }
+    button:hover { opacity: 0.9; }
+    .btn-secondary { background: white; color: var(--primary); border: 2px solid var(--primary); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card h2 { margin-top: 0; font-size: 1.2rem; color: var(--primary); font-weight: 700; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .label { font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; margin-bottom: 4px; }
-    .allergy-alert { background: rgba(239,68,68,0.2); border: 1px solid #ef4444; color: #fca5a5; padding: 12px; border-radius: 6px; font-weight: bold; margin-top: 16px; }
+    .label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.5px; }
+    .allergy-alert { background: #fef2f2; border: 2px solid var(--alert); color: #991b1b; padding: 16px; border-radius: 6px; font-weight: 700; margin-top: 16px; font-size: 1rem; }
     .hidden { display: none !important; }
-    #login-view { display: flex; justify-content: center; align-items: center; height: 100vh; }
-    .login-card { background: var(--card); padding: 32px; border-radius: 12px; width: 100%; max-width: 400px; }
-    .toast { position: fixed; bottom: 20px; right: 20px; background: #10b981; color: #022c22; padding: 12px 24px; border-radius: 6px; font-weight: bold; opacity: 0; transition: opacity 0.3s; z-index: 1000; }
+    #login-view { display: flex; justify-content: center; align-items: center; height: 100vh; background: var(--primary); }
+    .login-card { background: var(--card); padding: 48px; border-radius: 12px; width: 100%; max-width: 420px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .toast { position: fixed; bottom: 24px; right: 24px; background: var(--secondary); color: white; padding: 16px 24px; border-radius: 6px; font-weight: 700; opacity: 0; transition: opacity 0.3s; z-index: 1000; }
     .toast.show { opacity: 1; }
-    .tab-btn { width: auto; padding: 8px 16px; background: transparent; color: #94a3b8; border: 1px solid #334155; margin-bottom: 0; }
-    .tab-btn.active { background: #0ea5e9; color: #00243a; border-color: #0ea5e9; }
-    .patient-item { padding: 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
-    .patient-item:hover { background: #0f172a; }
-    .timeline-item { border-left: 2px solid var(--border); padding-left: 16px; margin-bottom: 16px; }
-    .timeline-date { font-size: 0.85rem; color: #94a3b8; margin-bottom: 4px; }
-    .timeline-content { background: var(--card); padding: 12px; border-radius: 6px; }
-        /* VHA Mode Hides Complex Tabs */
-    .vha-mode [data-tab="tab-operations"],
-    .vha-mode [data-tab="tab-referrals"] { display: none !important; }
-    /* VHA Mode hides specific form sections */
-    .vha-mode #tab-encounter .card:nth-child(1) > div:nth-child(3),
-    .vha-mode #tab-encounter .card:nth-child(1) > div:nth-child(4),
-    .vha-mode #tab-encounter .card:nth-child(1) > div:nth-child(5) { display: none !important; }
-        /* VHA Mode Hides Complex Tabs */
+    .tab-btn { width: auto; padding: 10px 18px; background: white; color: var(--text); border: 2px solid var(--border); margin-bottom: 0; font-weight: 600; }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .patient-item { padding: 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.2s; }
+    .patient-item:hover { background: #f1f5f9; }
+    .patient-item .name { font-weight: 700; color: var(--primary); }
+    .timeline-item { border-left: 4px solid var(--primary); padding-left: 16px; margin-bottom: 16px; }
+    .timeline-date { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+    .timeline-content { background: white; padding: 16px; border-radius: 6px; border: 1px solid var(--border); }
+
+    /* VHA Mode Hides Complex Tabs */
     .vha-mode [data-tab="tab-operations"],
     .vha-mode [data-tab="tab-referrals"],
     .vha-mode [data-tab="tab-dashboard"],
@@ -58,35 +65,33 @@
 <body>
   <div id="login-view">
     <div class="login-card">
-      <h1 style="text-align: center;">PNG Health Hub</h1>
+      <h1 style="text-align: center; color: var(--primary); font-size: 2rem; margin-bottom: 8px;">PNG HealthLink</h1>
+      <p style="text-align: center; color: var(--text-muted); margin-bottom: 32px; font-size: 14px;">National Clinical Information System</p>
       <input id="username" placeholder="Username" value="dr_demo" />
       <input id="password" type="password" placeholder="Password" value="demo1234" />
-      <button id="btn-login">Secure Login</button>
-      <div id="login-status" style="margin-top: 12px; font-size: 12px;"></div>
+      <button id="btn-login" style="padding: 14px; font-size: 16px;">Secure Login</button>
+      <div id="login-status" style="margin-top: 12px; font-size: 12px; color: var(--alert); font-weight: 600;"></div>
     </div>
   </div>
 
   <div id="app-view" class="hidden" style="height: 100vh; display: flex; flex-direction: column;">
     <header>
-      <h1>PNG Health Hub <span style="font-size: 0.8rem; color: #94a3b8;">Clinical Portal</span></h1>
+      <h1>PNG HealthLink <span style="font-size: 0.8rem; opacity: 0.8; font-weight: 400;">National Clinical Portal</span></h1>
       <div style="display: flex; align-items: center; gap: 16px;">
-        <div id="network-status" style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #10b981;">
+        <div id="network-status" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;">
           <span style="width: 10px; height: 10px; background: #10b981; border-radius: 50%; display: inline-block;"></span> Online
         </div>
-        <div id="sync-badge" class="badge hidden" style="background: #ef4444; color: white; cursor: pointer;">
+        <div id="sync-badge" class="badge hidden" style="background: var(--alert); cursor: pointer;">
           Pending: <span id="sync-count">0</span>
         </div>
-                <button id="btn-vha-toggle" style="width: auto; padding: 4px 12px; background: transparent; border: 1px solid #10b981; color: #10b981; font-size: 12px; margin: 0;">
-  Toggle VHA Mode
-</button>
-        <span class="badge" id="user-badge">Logged In</span>
-        <button id="btn-logout" style="width: auto; padding: 6px 12px; background: transparent; border: 1px solid #ef4444; color: #ef4444;">Logout</button>
+        <span class="badge" id="user-badge" style="background: rgba(255,255,255,0.2);">Logged In</span>
+        <button id="btn-logout" style="width: auto; padding: 8px 16px; background: transparent; border: 2px solid white; color: white; font-weight: 600;">Logout</button>
       </div>
     </header>
 
     <main>
       <div class="left-pane">
-        <div style="padding: 16px; border-bottom: 1px solid var(--border);">
+        <div style="padding: 20px; border-bottom: 1px solid var(--border);">
           <input id="search-input" placeholder="Search by Name or SevisPass ID..." />
           <button id="btn-search" class="btn-secondary">Search Directory (or click for all)</button>
           <input id="diag-search" placeholder="Search by Diagnosis..." style="margin-top: 8px;" />
@@ -95,38 +100,41 @@
           <button id="btn-scan" class="btn-secondary">Scan Patient QR</button>
         </div>
         <div id="patient-list" style="overflow-y: auto; flex: 1;">
-          <div style="padding: 16px; color: #94a3b8; text-align: center;">Search for a patient to begin.</div>
+          <div style="padding: 24px; color: var(--text-muted); text-align: center;">Search for a patient to begin.</div>
         </div>
       </div>
 
       <div class="right-pane">
-        <div id="empty-state" style="display: flex; height: 100%; align-items: center; justify-content: center; color: #475569; flex-direction: column;">
-          <h2>No Patient Selected</h2>
+        <div id="empty-state" style="display: flex; height: 100%; align-items: center; justify-content: center; color: var(--text-muted); flex-direction: column;">
+          <h2 style="color: var(--primary);">No Patient Selected</h2>
+          <p>Select a patient from the directory to view their clinical record.</p>
         </div>
 
         <div id="patient-details" class="hidden">
           <div class="card">
             <div style="display: flex; justify-content: space-between;">
               <div>
-                <h2 id="det-name" style="font-size: 1.8rem;"></h2>
+                <h2 id="det-name" style="font-size: 1.8rem; margin-bottom: 8px;"></h2>
                 <div class="label">SevisPass ID</div>
-                <div id="det-id" style="font-family: monospace;"></div>
-                <button id="btn-qr" style="width: auto; padding: 6px 12px; font-size: 12px;">Print QR ID</button>
-                <button id="btn-print" style="width: auto; padding: 6px 12px; font-size: 12px; margin-left: 8px;">Print Summary</button>
+                <div id="det-id" style="font-family: monospace; font-size: 1.1rem; font-weight: 600; color: var(--primary);"></div>
+                <div style="margin-top: 12px; display: flex; gap: 8px;">
+                  <button id="btn-qr" style="width: auto; padding: 8px 16px; font-size: 13px;">Print QR ID</button>
+                  <button id="btn-print" style="width: auto; padding: 8px 16px; font-size: 13px;">Print Summary</button>
+                </div>
               </div>
               <div style="text-align: right;">
-                <div class="label">DOB</div>
-                <div id="det-dob"></div>
-                <div class="label">Blood Type</div>
-                <div id="det-blood" style="color: #ef4444;"></div>
+                <div class="label">Date of Birth</div>
+                <div id="det-dob" style="font-weight: 600;"></div>
+                <div class="label" style="margin-top: 8px;">Blood Type</div>
+                <div id="det-blood" style="color: var(--alert); font-weight: 700; font-size: 1.2rem;"></div>
               </div>
             </div>
             <div id="allergy-alert" class="allergy-alert hidden">
-              <strong>ALLERGY ALERT:</strong> <span id="det-allergies"></span>
+              ⚠️ ALLERGY ALERT: <span id="det-allergies"></span>
             </div>
           </div>
 
-          <div style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
+          <div style="display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap;">
             <button class="tab-btn active" data-tab="tab-encounter">Encounters</button>
             <button class="tab-btn" data-tab="tab-vaccines">Vaccinations</button>
             <button class="tab-btn" data-tab="tab-nutrition">Nutrition</button>
@@ -137,6 +145,7 @@
             <button class="tab-btn" data-tab="tab-dashboard">Dashboard</button>
           </div>
 
+          <!-- ENCOUNTERS TAB -->
           <div id="tab-encounter" class="tab-content">
             <div class="card">
               <h2>Record New Encounter</h2>
@@ -156,22 +165,21 @@
               <button id="btn-save-encounter">Save Encounter</button>
             </div>
             <div class="card"><h2>Clinical History</h2><div id="encounter-timeline"></div></div>
-                        <!-- DOTS TB ADHERENCE TRACKER -->
+            <!-- DOTS TB ADHERENCE TRACKER -->
             <div class="card" style="border: 1px solid #f59e0b;">
               <h2 style="color: #f59e0b;">TB Treatment Adherence (DOTS)</h2>
-              <p style="font-size: 14px; color: #94a3b8;">Log daily observed therapy for TB patients.</p>
-              
+              <p style="font-size: 14px; color: var(--text-muted);">Log daily observed therapy for TB patients.</p>
               <div class="grid-2">
                 <div><div class="label">Observed By</div><input id="dots-by" placeholder="CHW Name" /></div>
                 <div><div class="label">Date</div><input id="dots-date" type="date" /></div>
               </div>
-              <button id="btn-save-dots" style="background: #f59e0b; color: #00243a;">Log DOTS Observation</button>
-              
+              <button id="btn-save-dots" style="background: #f59e0b; color: white;">Log DOTS Observation</button>
               <h3 style="margin-top: 24px;">Adherence History</h3>
               <div id="dots-timeline"></div>
             </div>
           </div>
 
+          <!-- VACCINES TAB -->
           <div id="tab-vaccines" class="tab-content hidden">
             <div class="card">
               <h2>Record Vaccination</h2>
@@ -188,7 +196,8 @@
             <div class="card"><h2>History</h2><div id="vax-timeline"></div></div>
           </div>
 
-                    <div id="tab-nutrition" class="tab-content hidden">
+          <!-- NUTRITION TAB -->
+          <div id="tab-nutrition" class="tab-content hidden">
             <div class="card">
               <h2>Malnutrition Screening (MUAC)</h2>
               <div class="grid-2">
@@ -203,18 +212,16 @@
             <div class="card"><h2>Screening History</h2><div id="nut-timeline"></div></div>
           </div>
 
-                    <div id="tab-maternal" class="tab-content hidden">
+          <!-- MATERNAL TAB -->
+          <div id="tab-maternal" class="tab-content hidden">
             <div class="card">
               <h2>Record Maternal Visit</h2>
-              
-              <!-- ANC CHECKLIST -->
-              <div style="background: #0f172a; border: 1px solid #0ea5e9; border-radius: 6px; padding: 16px; margin-bottom: 24px;">
-                <h3 style="margin-top: 0; color: #0ea5e9; font-size: 1rem;">Visit Checklist (PNG Protocols)</h3>
-                <div id="anc-checklist" style="font-size: 14px; color: #94a3b8;">
+              <div style="background: #f1f5f9; border: 1px solid var(--primary); border-radius: 6px; padding: 16px; margin-bottom: 24px;">
+                <h3 style="margin-top: 0; color: var(--primary); font-size: 1rem;">Visit Checklist (PNG Protocols)</h3>
+                <div id="anc-checklist" style="font-size: 14px; color: var(--text-muted);">
                   <!-- Filled dynamically by JS based on visit count -->
                 </div>
               </div>
-
               <div class="grid-2">
                 <div><div class="label">Visit Date</div><input id="mat-date" type="date" /></div>
                 <div><div class="label">Gestational Age (Weeks)</div><input id="mat-age" type="number" /></div>
@@ -232,6 +239,7 @@
             <div class="card"><h2>History</h2><div id="mat-timeline"></div></div>
           </div>
 
+          <!-- OPERATIONS TAB -->
           <div id="tab-operations" class="tab-content hidden">
             <div class="card">
               <h2>Pharmacy Inventory</h2>
@@ -244,7 +252,7 @@
                 <div><div class="label">Facility</div><input id="inv-facility" value="Port Moresby General Hospital" /></div>
               </div>
               <button id="btn-add-inventory">Add to Inventory</button>
-              <div id="low-stock-alert" style="margin-top: 16px; padding: 12px; background: rgba(239,68,68,0.15); border: 1px solid #ef4444; border-radius: 6px; color: #fca5a5; display: none;">
+              <div id="low-stock-alert" style="margin-top: 16px; padding: 12px; background: #fef2f2; border: 1px solid var(--alert); border-radius: 6px; color: #991b1b; display: none;">
                 LOW STOCK: <span id="low-stock-list"></span>
               </div>
               <h3 style="margin-top: 24px;">Current Stock</h3>
@@ -257,12 +265,13 @@
                 <div><div class="label">Amount (PGK)</div><input id="bill-amount" type="number" step="0.01" /></div>
               </div>
               <button id="btn-add-bill">Add Bill</button>
-              <button id="btn-print-bill" style="background: #10b981; color: white;">Print Bill Statement</button>
+              <button id="btn-print-bill" style="background: var(--secondary); color: white;">Print Bill Statement</button>
               <h3 style="margin-top: 24px;">Bill History</h3>
               <div id="bills-list"></div>
             </div>
           </div>
 
+          <!-- REFERRALS TAB -->
           <div id="tab-referrals" class="tab-content hidden">
             <div class="card">
               <h2>Create Referral</h2>
@@ -289,6 +298,7 @@
             <div class="card"><h2>Inbound Referrals</h2><div id="inbound-list"></div></div>
           </div>
 
+          <!-- GUIDELINES TAB -->
           <div id="tab-guidelines" class="tab-content hidden">
             <div class="card">
               <h2>Clinical Guidelines (Offline Library)</h2>
@@ -297,7 +307,7 @@
             </div>
           </div>
 
-                    <!-- DASHBOARD IS NOW CORRECTLY NESTED INSIDE patient-details -->
+          <!-- DASHBOARD TAB -->
           <div id="tab-dashboard" class="tab-content hidden">
             <div class="card">
               <h2 style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
@@ -308,30 +318,30 @@
               </h2>
               
               <div class="grid-2" style="margin-bottom: 24px;">
-                <div style="background: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid #334155;">
+                <div style="background: var(--bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border);">
                   <div class="label">Total Registered Patients</div>
-                  <div id="stat-patients" style="font-size: 2rem; font-weight: bold; color: #0ea5e9;">0</div>
+                  <div id="stat-patients" style="font-size: 2rem; font-weight: bold; color: var(--primary);">0</div>
                 </div>
-                <div style="background: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid #334155;">
+                <div style="background: var(--bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border);">
                   <div class="label">Total Encounters Recorded</div>
-                  <div id="stat-encounters" style="font-size: 2rem; font-weight: bold; color: #10b981;">0</div>
+                  <div id="stat-encounters" style="font-size: 2rem; font-weight: bold; color: var(--secondary);">0</div>
                 </div>
               </div>
 
               <div class="grid-2" style="margin-bottom: 24px;">
-                <div style="background: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid #334155;">
-                  <h3 style="margin-top: 0; font-size: 1rem; color: #94a3b8;">Top 5 Diagnoses</h3>
+                <div style="background: var(--bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border);">
+                  <h3 style="margin-top: 0; font-size: 1rem; color: var(--text-muted);">Top 5 Diagnoses</h3>
                   <canvas id="chartDiagnoses"></canvas>
                 </div>
-                <div style="background: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid #334155;">
-                  <h3 style="margin-top: 0; font-size: 1rem; color: #94a3b8;">Encounters (Last 7 Days)</h3>
+                <div style="background: var(--bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border);">
+                  <h3 style="margin-top: 0; font-size: 1rem; color: var(--text-muted);">Encounters (Last 7 Days)</h3>
                   <canvas id="chartTimeline"></canvas>
                 </div>
               </div>
             </div>
 
-            <!-- NEW DHIS2 SUMMARY SECTION (NOW INSIDE THE DASHBOARD TAB) -->
-            <div class="card" style="background: #1e293b; border: 1px solid #8b5cf6;">
+            <!-- DHIS2 SUMMARY SECTION -->
+            <div class="card" style="background: var(--card); border: 1px solid #8b5cf6;">
               <h2 style="color: #8b5cf6; display: flex; justify-content: space-between; align-items: center;">
                 National Health Report (DHIS2 Format)
                 <button id="btn-load-summary" style="width: auto; padding: 8px 16px; background: #8b5cf6; color: white; font-size: 12px;">Load Summary</button>
@@ -339,16 +349,16 @@
               <div id="dhis2-summary-container" style="display: none; margin-top: 16px;">
                 <div class="grid-2">
                   <div>
-                    <h3 style="font-size: 0.9rem; color: #94a3b8;">By Province</h3>
+                    <h3 style="font-size: 0.9rem; color: var(--text-muted);">By Province</h3>
                     <div id="summary-province"></div>
                   </div>
                   <div>
-                    <h3 style="font-size: 0.9rem; color: #94a3b8;">By Diagnosis</h3>
+                    <h3 style="font-size: 0.9rem; color: var(--text-muted);">By Diagnosis</h3>
                     <div id="summary-diagnosis"></div>
                   </div>
                 </div>
                 <div style="margin-top: 16px;">
-                  <h3 style="font-size: 0.9rem; color: #94a3b8;">By Vaccine</h3>
+                  <h3 style="font-size: 0.9rem; color: var(--text-muted);">By Vaccine</h3>
                   <div id="summary-vaccine"></div>
                 </div>
               </div>
@@ -365,37 +375,37 @@
   <div id="scanner-modal" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 24px; border-radius: 12px; z-index: 9999; width: 400px;">
     <h3 style="color: #0f172a;">Scan QR Code</h3>
     <div id="qr-reader" style="width: 100%;"></div>
-    <button id="btn-close-scanner" style="background: #ef4444; color: white;">Cancel</button>
+    <button id="btn-close-scanner" style="background: var(--alert); color: white;">Cancel</button>
   </div>
 
   <!-- Registration Modal -->
   <div id="registerModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; justify-content: center; align-items: center;">
-    <div style="background: #1e293b; padding: 2rem; border-radius: 8px; width: 500px; color: white;">
-      <h2 style="margin-top: 0; color: #38bdf8;">Register New Patient</h2>
+    <div style="background: var(--card); padding: 2rem; border-radius: 8px; width: 500px; color: var(--text);">
+      <h2 style="margin-top: 0; color: var(--primary);">Register New Patient</h2>
       
       <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
-          <input type="text" id="regFirstName" placeholder="First Name" style="width: 50%; padding: 0.5rem; background: #0f172a; border: 1px solid #334155; color: white;">
-          <input type="text" id="regLastName" placeholder="Last Name" style="width: 50%; padding: 0.5rem; background: #0f172a; border: 1px solid #334155; color: white;">
+          <input type="text" id="regFirstName" placeholder="First Name" style="width: 50%; padding: 0.5rem;">
+          <input type="text" id="regLastName" placeholder="Last Name" style="width: 50%; padding: 0.5rem;">
       </div>
       
       <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
-          <input type="date" id="regDob" style="width: 50%; padding: 0.5rem; background: #0f172a; border: 1px solid #334155; color: white;">
-          <select id="regGender" style="width: 50%; padding: 0.5rem; background: #0f172a; border: 1px solid #334155; color: white;">
+          <input type="date" id="regDob" style="width: 50%; padding: 0.5rem;">
+          <select id="regGender" style="width: 50%; padding: 0.5rem;">
               <option value="M">Male</option>
               <option value="F">Female</option>
           </select>
       </div>
 
       <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
-          <input type="text" id="regProvince" placeholder="Province" style="width: 50%; padding: 0.5rem; background: #0f172a; border: 1px solid #334155; color: white;">
-          <input type="text" id="regBlood" placeholder="Blood Type (e.g. O+)" style="width: 50%; padding: 0.5rem; background: #0f172a; border: 1px solid #334155; color: white;">
+          <input type="text" id="regProvince" placeholder="Province" style="width: 50%; padding: 0.5rem;">
+          <input type="text" id="regBlood" placeholder="Blood Type (e.g. O+)" style="width: 50%; padding: 0.5rem;">
       </div>
 
-      <input type="text" id="regAllergies" placeholder="Severe Allergies (or 'None')" style="width: 100%; margin-bottom: 1rem; padding: 0.5rem; background: #0f172a; border: 1px solid #334155; color: white;">
+      <input type="text" id="regAllergies" placeholder="Severe Allergies (or 'None')" style="width: 100%; margin-bottom: 1rem; padding: 0.5rem;">
       
       <div style="display: flex; gap: 1rem; justify-content: flex-end;">
-        <button onclick="document.getElementById('registerModal').style.display='none'" style="padding: 0.5rem 1rem; background: #475569; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
-        <button id="btnSavePatient" style="padding: 0.5rem 1rem; background: #0ea5e9; color: white; border: none; border-radius: 4px; cursor: pointer;">Save Patient</button>
+        <button onclick="document.getElementById('registerModal').style.display='none'" style="padding: 0.5rem 1rem; background: var(--text-muted); color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
+        <button id="btnSavePatient" style="padding: 0.5rem 1rem; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer;">Save Patient</button>
       </div>
     </div>
   </div>

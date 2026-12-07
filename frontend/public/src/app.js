@@ -78,10 +78,10 @@ function updateNetworkStatus() {
   const el = document.getElementById('network-status');
   if (navigator.onLine) {
     el.innerHTML = '<span style="width: 10px; height: 10px; background: #10b981; border-radius: 50%; display: inline-block;"></span> Online';
-    el.style.color = '#10b981';
+    el.style.color = '#059669';
   } else {
     el.innerHTML = '<span style="width: 10px; height: 10px; background: #ef4444; border-radius: 50%; display: inline-block;"></span> Offline';
-    el.style.color = '#ef4444';
+    el.style.color = '#dc2626';
   }
 }
 updateNetworkStatus();
@@ -146,11 +146,11 @@ async function init() {
       const results = await api.searchPatients(q);
       const list = $("#patient-list");
       list.innerHTML = "";
-      if (!results.length) { list.innerHTML = '<div style="padding:16px;text-align:center;color:#94a3b8;">No patients found.</div>'; return; }
+      if (!results.length) { list.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;">No patients found.</div>'; return; }
       results.forEach(p => {
         const div = document.createElement("div");
         div.className = "patient-item";
-        div.innerHTML = '<div class="name">' + p.first_name + ' ' + p.last_name + '</div><div class="id">' + p.patient_id + '</div>';
+        div.innerHTML = '<div class="name">' + p.first_name + ' ' + p.last_name + '</div><div class="id" style="color:#64748b;">' + p.patient_id + '</div>';
         div.onclick = () => selectPatient(p);
         list.appendChild(div);
       });
@@ -165,11 +165,11 @@ async function init() {
       const results = await api.searchDiagnoses(q);
       const list = $("#patient-list");
       list.innerHTML = "";
-      if (!results.length) { list.innerHTML = '<div style="padding:16px;text-align:center;color:#94a3b8;">No encounters found matching that diagnosis.</div>'; return; }
+      if (!results.length) { list.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;">No encounters found matching that diagnosis.</div>'; return; }
       results.forEach(r => {
         const div = document.createElement("div");
         div.className = "patient-item";
-        div.innerHTML = '<div class="name">' + r.diagnosis + '</div><div class="id">Patient: ' + r.patient_id + ' @ ' + r.facility + '</div>';
+        div.innerHTML = '<div class="name">' + r.diagnosis + '</div><div class="id" style="color:#64748b;">Patient: ' + r.patient_id + ' @ ' + r.facility + '</div>';
         div.onclick = async () => {
           try {
             const patient = await api.getPatient(r.patient_id);
@@ -453,8 +453,8 @@ async function init() {
     try {
       const guides = q ? await api.searchGuidelines(q) : await api.listGuidelines();
       document.getElementById("guidelines-list").innerHTML = guides.length
-        ? guides.map(g => '<div style="padding:12px;border-bottom:1px solid #334155;"><div style="color:#0ea5e9;font-weight:bold;">' + g.title + '</div><div style="font-size:12px;color:#94a3b8;">' + g.category + '</div><div style="margin-top:8px;">' + g.content + '</div></div>').join('')
-        : '<div style="color:#94a3b8;">No results.</div>';
+        ? guides.map(g => '<div style="padding:12px;border-bottom:1px solid #cbd5e1;"><div style="color:#1e3a8a;font-weight:bold;">' + g.title + '</div><div style="font-size:12px;color:#64748b;">' + g.category + '</div><div style="margin-top:8px;">' + g.content + '</div></div>').join('')
+        : '<div style="color:#64748b;">No results.</div>';
     } catch (e) { console.error(e); }
   };
 
@@ -462,7 +462,7 @@ async function init() {
   $("#btn-qr").onclick = () => {
     if (!currentPatient) return;
     const modal = document.getElementById("qr-modal");
-    modal.innerHTML = '<div id="qr-canvas"></div><button id="qr-close" style="margin-top:16px; background:#ef4444; color:white;">Close</button>';
+    modal.innerHTML = '<div id="qr-canvas"></div><button id="qr-close" style="margin-top:16px; background:#dc2626; color:white;">Close</button>';
     modal.style.display = "block";
     new QRCode(document.getElementById("qr-canvas"), { text: currentPatient.patient_id, width: 200, height: 200 });
     document.getElementById("qr-close").onclick = () => modal.style.display = "none";
@@ -475,7 +475,7 @@ async function init() {
       const printWindow = window.open("", "_blank");
       const encRows = report.encounters.map(e => '<tr><td>' + e.date.substring(0,10) + '</td><td>' + e.facility + '</td><td>' + e.diagnosis + '</td></tr>').join('');
       const vaxRows = report.vaccines.map(v => '<tr><td>' + v.date + '</td><td>' + v.name + '</td><td>' + v.dose + '</td></tr>').join('');
-      printWindow.document.write('<html><head><title>Report</title><style>body{font-family:sans-serif;padding:40px;}h1{color:#0ea5e9;}table{width:100%;border-collapse:collapse;}th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;}.allergy{color:#ef4444;border:1px solid #ef4444;padding:8px;}</style></head><body><h1>Patient Report</h1><p><strong>Name:</strong> ' + report.patient.name + '</p><p><strong>ID:</strong> ' + report.patient.patient_id + '</p><p><strong>DOB:</strong> ' + report.patient.dob + '</p><p class="allergy">ALLERGY: ' + report.patient.allergies + '</p><h2>Encounters</h2><table><tr><th>Date</th><th>Facility</th><th>Diagnosis</th></tr>' + encRows + '</table><h2>Vaccinations</h2><table><tr><th>Date</th><th>Vaccine</th><th>Dose</th></tr>' + vaxRows + '</table></body></html>');
+      printWindow.document.write('<html><head><title>Report</title><style>body{font-family:sans-serif;padding:40px;}h1{color:#1e3a8a;}table{width:100%;border-collapse:collapse;}th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;}.allergy{color:#dc2626;border:1px solid #dc2626;padding:8px;}</style></head><body><h1>Patient Report</h1><p><strong>Name:</strong> ' + report.patient.name + '</p><p><strong>ID:</strong> ' + report.patient.patient_id + '</p><p><strong>DOB:</strong> ' + report.patient.dob + '</p><p class="allergy">ALLERGY: ' + report.patient.allergies + '</p><h2>Encounters</h2><table><tr><th>Date</th><th>Facility</th><th>Diagnosis</th></tr>' + encRows + '</table><h2>Vaccinations</h2><table><tr><th>Date</th><th>Vaccine</th><th>Dose</th></tr>' + vaxRows + '</table></body></html>');
       printWindow.document.close(); printWindow.print();
     } catch (e) { toast("Failed: " + e.message); }
   };
@@ -506,18 +506,18 @@ async function init() {
       const summary = await api.getDhis2Summary();
       
       const provHTML = summary.byProvince.length 
-        ? summary.byProvince.map(p => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #334155;"><span>${p.province}</span><strong>${p.count}</strong></div>`).join('')
-        : '<div style="color:#94a3b8;">No data</div>';
+        ? summary.byProvince.map(p => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #cbd5e1;"><span>${p.province}</span><strong>${p.count}</strong></div>`).join('')
+        : '<div style="color:#64748b;">No data</div>';
       $("#summary-province").innerHTML = provHTML;
 
       const diagHTML = summary.byDiagnosis.length 
-        ? summary.byDiagnosis.map(d => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #334155;"><span>${d.diagnosis}</span><strong>${d.count}</strong></div>`).join('')
-        : '<div style="color:#94a3b8;">No data</div>';
+        ? summary.byDiagnosis.map(d => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #cbd5e1;"><span>${d.diagnosis}</span><strong>${d.count}</strong></div>`).join('')
+        : '<div style="color:#64748b;">No data</div>';
       $("#summary-diagnosis").innerHTML = diagHTML;
 
       const vaxHTML = summary.byVaccine.length 
-        ? summary.byVaccine.map(v => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #334155;"><span>${v.vaccine}</span><strong>${v.count}</strong></div>`).join('')
-        : '<div style="color:#94a3b8;">No data</div>';
+        ? summary.byVaccine.map(v => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #cbd5e1;"><span>${v.vaccine}</span><strong>${v.count}</strong></div>`).join('')
+        : '<div style="color:#64748b;">No data</div>';
       $("#summary-vaccine").innerHTML = vaxHTML;
 
       container.style.display = "block";
@@ -538,17 +538,17 @@ async function loadInboundReferrals() {
     const facility = document.getElementById("ref-to").value;
     const refs = await api.listInbound(facility);
     const container = document.getElementById("inbound-list");
-    if (!refs.length) { container.innerHTML = '<div style="color:#94a3b8;">No pending referrals.</div>'; return; }
+    if (!refs.length) { container.innerHTML = '<div style="color:#64748b;">No pending referrals.</div>'; return; }
     
     container.innerHTML = refs.map(r => `
-      <div style="padding:12px;border-bottom:1px solid #334155;">
+      <div style="padding:12px;border-bottom:1px solid #cbd5e1;">
         <strong>${r.patient_id}</strong> - ${r.reason}<br>
-        <span style="color:#94a3b8;">From: ${r.from_facility}</span>
+        <span style="color:#64748b;">From: ${r.from_facility}</span>
         <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
-            <span style="font-size:12px; padding:4px 8px; border-radius:4px; background:${r.status === 'ACCEPTED' ? '#10b981' : '#ef4444'}; color:white;">
+            <span style="font-size:12px; padding:4px 8px; border-radius:4px; background:${r.status === 'ACCEPTED' ? '#059669' : '#dc2626'}; color:white;">
                 ${r.status}
             </span>
-            ${r.status === 'PENDING' ? `<button onclick="acceptReferral('${r.id}')" style="width:auto; padding:4px 8px; background:#0ea5e9; color:white; font-size:12px;">Accept</button>` : ''}
+            ${r.status === 'PENDING' ? `<button onclick="acceptReferral('${r.id}')" style="width:auto; padding:4px 8px; background:#1e3a8a; color:white; font-size:12px;">Accept</button>` : ''}
         </div>
       </div>
     `).join('');
@@ -567,15 +567,15 @@ async function loadGuidelines() {
   try {
     const guides = await api.listGuidelines();
     document.getElementById("guidelines-list").innerHTML = guides.length
-      ? guides.map(g => '<div style="padding:12px;border-bottom:1px solid #334155;"><div style="color:#0ea5e9;font-weight:bold;">' + g.title + '</div><div style="font-size:12px;color:#94a3b8;">' + g.category + '</div><div style="margin-top:8px;">' + g.content + '</div></div>').join('')
-      : '<div style="color:#94a3b8;">No guidelines loaded.</div>';
+      ? guides.map(g => '<div style="padding:12px;border-bottom:1px solid #cbd5e1;"><div style="color:#1e3a8a;font-weight:bold;">' + g.title + '</div><div style="font-size:12px;color:#64748b;">' + g.category + '</div><div style="margin-top:8px;">' + g.content + '</div></div>').join('')
+      : '<div style="color:#64748b;">No guidelines loaded.</div>';
   } catch (e) { console.error(e); }
 }
 
 async function loadInventory() {
   try {
     const items = await api.listInventory();
-    document.getElementById("inventory-list").innerHTML = items.length ? items.map(i => '<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #334155;"><span>' + i.drug_name + '</span><span>' + i.quantity + ' ' + i.unit + '</span></div>').join('') : '<div style="color:#94a3b8;">No inventory recorded.</div>';
+    document.getElementById("inventory-list").innerHTML = items.length ? items.map(i => '<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #cbd5e1;"><span>' + i.drug_name + '</span><span>' + i.quantity + ' ' + i.unit + '</span></div>').join('') : '<div style="color:#64748b;">No inventory recorded.</div>';
     checkLowStock();
   } catch (e) { console.error(e); }
 }
@@ -594,22 +594,22 @@ async function checkLowStock() {
 async function loadBills(pid) {
   try {
     const bills = await api.listBills(pid);
-    document.getElementById("bills-list").innerHTML = bills.length ? bills.map(b => '<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #334155;"><span>' + b.description + '</span><span>PGK ' + parseFloat(b.amount).toFixed(2) + '</span></div>').join('') : '<div style="color:#94a3b8;">No bills recorded.</div>';
+    document.getElementById("bills-list").innerHTML = bills.length ? bills.map(b => '<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #cbd5e1;"><span>' + b.description + '</span><span>PGK ' + parseFloat(b.amount).toFixed(2) + '</span></div>').join('') : '<div style="color:#64748b;">No bills recorded.</div>';
   } catch (e) { console.error(e); }
 }
 
 async function loadVaccines(pid) {
   const timeline = $("#vax-timeline");
-  timeline.innerHTML = '<div style="color:#94a3b8;">Loading...</div>';
+  timeline.innerHTML = '<div style="color:#64748b;">Loading...</div>';
   try {
     const history = await api.listVaccinations(pid);
-    timeline.innerHTML = history.length ? history.map(v => '<div class="timeline-item"><div class="timeline-date">' + v.date_administered + '</div><div class="timeline-content"><strong>' + v.vaccine_name + '</strong> (Dose ' + (v.dose_number || '-') + ')<br>' + (v.administered_by || '') + '</div></div>').join('') : '<div style="color:#94a3b8;">None.</div>';
-  } catch (e) { timeline.innerHTML = '<div style="color:#ef4444;">Failed.</div>'; }
+    timeline.innerHTML = history.length ? history.map(v => '<div class="timeline-item"><div class="timeline-date">' + v.date_administered + '</div><div class="timeline-content"><strong>' + v.vaccine_name + '</strong> (Dose ' + (v.dose_number || '-') + ')<br>' + (v.administered_by || '') + '</div></div>').join('') : '<div style="color:#64748b;">None.</div>';
+  } catch (e) { timeline.innerHTML = '<div style="color:#dc2626;">Failed.</div>'; }
 }
 
 async function loadDots(pid) {
   const timeline = $("#dots-timeline");
-  timeline.innerHTML = '<div style="color:#94a3b8;">Loading...</div>';
+  timeline.innerHTML = '<div style="color:#64748b;">Loading...</div>';
   try {
     const history = await api.listDots(pid);
     timeline.innerHTML = history.length ? history.map(d => `
@@ -619,13 +619,13 @@ async function loadDots(pid) {
           <strong>Observed by:</strong> ${d.observed_by}
         </div>
       </div>
-    `).join('') : '<div style="color:#94a3b8;">No DOTS logs.</div>';
-  } catch (e) { timeline.innerHTML = '<div style="color:#ef4444;">Failed.</div>'; }
+    `).join('') : '<div style="color:#64748b;">No DOTS logs.</div>';
+  } catch (e) { timeline.innerHTML = '<div style="color:#dc2626;">Failed.</div>'; }
 }
 
 async function loadNutrition(pid) {
   const timeline = $("#nut-timeline");
-  timeline.innerHTML = '<div style="color:#94a3b8;">Loading...</div>';
+  timeline.innerHTML = '<div style="color:#64748b;">Loading...</div>';
   try {
     const history = await api.listNutrition(pid);
     timeline.innerHTML = history.length ? history.map(n => `
@@ -634,19 +634,19 @@ async function loadNutrition(pid) {
         <div class="timeline-content">
           <strong>MUAC:</strong> ${n.muac_cm} cm | <strong>Weight:</strong> ${n.weight_kg || '-'} kg
           <br>
-          <span style="color:${n.status === 'SAM' ? '#ef4444' : (n.status === 'MAM' ? '#f59e0b' : '#10b981')}; font-weight:bold;">
+          <span style="color:${n.status === 'SAM' ? '#dc2626' : (n.status === 'MAM' ? '#f59e0b' : '#059669')}; font-weight:bold;">
             Status: ${n.status}
           </span>
         </div>
       </div>
-    `).join('') : '<div style="color:#94a3b8;">None.</div>';
-  } catch (e) { timeline.innerHTML = '<div style="color:#ef4444;">Failed to load.</div>'; }
+    `).join('') : '<div style="color:#64748b;">None.</div>';
+  } catch (e) { timeline.innerHTML = '<div style="color:#dc2626;">Failed to load.</div>'; }
 }
 
 async function loadMaternal(pid) {
   const timeline = $("#mat-timeline");
   const checklist = $("#anc-checklist");
-  timeline.innerHTML = '<div style="color:#94a3b8;">Loading...</div>';
+  timeline.innerHTML = '<div style="color:#64748b;">Loading...</div>';
   
   try {
     const history = await api.listMaternal(pid);
@@ -687,10 +687,10 @@ async function loadMaternal(pid) {
           <br>${m.notes || ''}
         </div>
       </div>
-    `).join('') : '<div style="color:#94a3b8;">None.</div>';
+    `).join('') : '<div style="color:#64748b;">None.</div>';
     
   } catch (e) { 
-    timeline.innerHTML = '<div style="color:#ef4444;">Failed to load.</div>'; 
+    timeline.innerHTML = '<div style="color:#dc2626;">Failed to load.</div>'; 
     checklist.innerHTML = '';
   }
 }
@@ -725,11 +725,11 @@ async function selectPatient(patient) {
 
 async function loadHistory(pid) {
   const timeline = $("#encounter-timeline");
-  timeline.innerHTML = '<div style="color:#94a3b8;">Loading...</div>';
+  timeline.innerHTML = '<div style="color:#64748b;">Loading...</div>';
   try {
     const history = await api.getHistory(pid);
-    timeline.innerHTML = history.length ? history.map(h => '<div class="timeline-item"><div class="timeline-date">' + new Date(h.created_at).toLocaleString() + ' - ' + h.facility_name + '</div><div class="timeline-content"><strong>Dx:</strong> ' + h.diagnosis + '<br><strong>Sx:</strong> ' + h.symptoms + '<br><strong>Rx:</strong> ' + h.medications_prescribed + (h.blood_pressure ? '<br>BP: ' + h.blood_pressure : '') + (h.temperature ? ' | Temp: ' + h.temperature : '') + (h.heart_rate ? ' | HR: ' + h.heart_rate : '') + (h.weight ? ' | Wt: ' + h.weight : '') + '</div></div>').join('') : '<div style="color:#94a3b8;">No prior encounters.</div>';
-  } catch (e) { timeline.innerHTML = '<div style="color:#ef4444;">Failed.</div>'; }
+    timeline.innerHTML = history.length ? history.map(h => '<div class="timeline-item"><div class="timeline-date">' + new Date(h.created_at).toLocaleString() + ' - ' + h.facility_name + '</div><div class="timeline-content"><strong>Dx:</strong> ' + h.diagnosis + '<br><strong>Sx:</strong> ' + h.symptoms + '<br><strong>Rx:</strong> ' + h.medications_prescribed + (h.blood_pressure ? '<br>BP: ' + h.blood_pressure : '') + (h.temperature ? ' | Temp: ' + h.temperature : '') + (h.heart_rate ? ' | HR: ' + h.heart_rate : '') + (h.weight ? ' | Wt: ' + h.weight : '') + '</div></div>').join('') : '<div style="color:#64748b;">No prior encounters.</div>';
+  } catch (e) { timeline.innerHTML = '<div style="color:#dc2626;">Failed.</div>'; }
 }
 
 // ==========================================
@@ -756,13 +756,13 @@ async function loadDashboard() {
           labels: labels,
           datasets: [{
             data: counts,
-            backgroundColor: ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
+            backgroundColor: ['#1e3a8a', '#059669', '#f59e0b', '#dc2626', '#8b5cf6'],
             borderWidth: 0
           }]
         },
         options: {
           responsive: true,
-          plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0' } } }
+          plugins: { legend: { position: 'bottom', labels: { color: '#0f172a' } } }
         }
       });
     }
@@ -779,19 +779,19 @@ async function loadDashboard() {
           datasets: [{
             label: 'Encounters',
             data: counts,
-            borderColor: '#0ea5e9',
-            backgroundColor: 'rgba(14, 165, 233, 0.2)',
+            borderColor: '#1e3a8a',
+            backgroundColor: 'rgba(30, 58, 138, 0.1)',
             borderWidth: 2,
             tension: 0.3,
             fill: true,
-            pointBackgroundColor: '#0ea5e9'
+            pointBackgroundColor: '#1e3a8a'
           }]
         },
         options: {
           responsive: true,
           scales: {
-            y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
-            x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+            y: { beginAtZero: true, ticks: { color: '#64748b' }, grid: { color: '#e2e8f0' } },
+            x: { ticks: { color: '#64748b' }, grid: { display: false } }
           },
           plugins: { legend: { display: false } }
         }
