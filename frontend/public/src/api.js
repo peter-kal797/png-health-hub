@@ -58,4 +58,6 @@ export const api = {
   acceptReferral: (id) => request(`/api/v1/referrals/${encodeURIComponent(id)}/accept`, { method: "POST" }),
     exportToDhis2: () => request("/api/v1/dhis2/export", { method: "POST" }),
       getDhis2Summary: () => request("/api/v1/dhis2/summary"),
+        addNutrition: (body) => request("/api/v1/clinical/nutrition", { method: "POST", body: JSON.stringify(body) }),
+  listNutrition: (id) => request(`/api/v1/clinical/nutrition/${encodeURIComponent(id)}`),
 };

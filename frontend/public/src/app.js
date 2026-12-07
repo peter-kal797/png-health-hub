@@ -456,6 +456,33 @@ async function init() {
       btn.disabled = false;
     }
   };
+
+    $("#btn-save-nutrition").onclick = async () => {
+    if (!currentPatient) return;
+    
+    const muac = parseFloat($("#nut-muac").value);
+    if (isNaN(muac) || muac <= 0) { alert("Please enter a valid MUAC measurement."); return; }
+
+    // RED FLAG ALERT for SAM
+    if (muac < 11.5) {
+      const proceed = confirm(`⚠️ CRITICAL ALERT: SAM DETECTED ⚠️\n\nMUAC is ${muac} cm (Severe Acute Malnutrition).\n\nPlease refer this child to the nearest health facility IMMEDIATELY.\n\nProceed with saving?`);
+      if (!proceed) return;
+    }
+
+    const body = {
+      patient_id: currentPatient.patient_id,
+      muac_cm: muac,
+      weight_kg: parseFloat($("#nut-weight").value) || null,
+      height_cm: parseFloat($("#nut-height").value) || null
+    };
+
+    try {
+      await api.addNutrition(body); // We need to add this to api.js!
+      toast("Nutrition record saved!");
+      $("#nut-muac").value = ""; $("#nut-weight").value = ""; $("#nut-height").value = "";
+      loadNutrition(currentPatient.patient_id);
+    } catch (e) { alert("Failed: " + e.message); }
+  };
 }
 
 async function loadInboundReferrals() {
@@ -532,6 +559,26 @@ async function loadVaccines(pid) {
   } catch (e) { timeline.innerHTML = '<div style="color:#ef4444;">Failed.</div>'; }
 }
 
+async function loadNutrition(pid) {
+  const timeline = $("#nut-timeline");
+  timeline.innerHTML = '<div style="color:#94a3b8;">Loading...</div>';
+  try {
+    const history = await api.listNutrition(pid);
+    timeline.innerHTML = history.length ? history.map(n => `
+      <div class="timeline-item">
+        <div class="timeline-date">${new Date(n.created_at).toLocaleString()}</div>
+        <div class="timeline-content">
+          <strong>MUAC:</strong> ${n.muac_cm} cm | <strong>Weight:</strong> ${n.weight_kg || '-'} kg
+          <br>
+          <span style="color:${n.status === 'SAM' ? '#ef4444' : (n.status === 'MAM' ? '#f59e0b' : '#10b981')}; font-weight:bold;">
+            Status: ${n.status}
+          </span>
+        </div>
+      </div>
+    `).join('') : '<div style="color:#94a3b8;">None.</div>';
+  } catch (e) { timeline.innerHTML = '<div style="color:#ef4444;">Failed to load.</div>'; }
+}
+
 async function loadMaternal(pid) {
   const timeline = $("#mat-timeline");
   timeline.innerHTML = '<div style="color:#94a3b8;">Loading...</div>';
@@ -565,6 +612,7 @@ async function selectPatient(patient) {
   try { loadInboundReferrals(); } catch (e) { console.error(e); }
   try { loadGuidelines(); } catch (e) { console.error(e); }
   try { loadDashboard(); } catch (e) { console.error(e); }
+    try { loadNutrition(patient.patient_id); } catch (e) { console.error(e); }
 }
 
 async function loadHistory(pid) {

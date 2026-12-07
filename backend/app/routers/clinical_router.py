@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
 from ..database import get_db
-from ..models import Patient, Vaccination, MaternalRecord
+from ..models import Patient, Vaccination, MaternalRecord, NutritionRecord
 from ..schemas import VaccinationIn, VaccinationOut, MaternalRecordIn, MaternalRecordOut
 from ..security.rbac import CHW_or_above, CurrentUser
 
@@ -68,4 +68,39 @@ async def list_maternal_records(
         .where(MaternalRecord.patient_id == patient_id)
         .order_by(MaternalRecord.visit_date.desc())
     )
+    return q.scalars().all()
+
+# ---------------- NUTRITION / MUAC ----------------
+@router.post("/nutrition", status_code=201)
+async def add_nutrition_record(
+    body: dict,
+    db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(CHW_or_above),
+):
+    muac = body.get("muac_cm", 0)
+    status = "NORMAL"
+    if muac > 0 and muac < 11.5:
+        status = "SAM"
+    elif muac < 12.5:
+        status = "MAM"
+
+    rec = NutritionRecord(
+        patient_id=body["patient_id"],
+        muac_cm=muac,
+        weight_kg=body.get("weight_kg"),
+        height_cm=body.get("height_cm"),
+        status=status
+    )
+    db.add(rec)
+    await db.commit()
+    await db.refresh(rec)
+    return rec
+
+@router.get("/nutrition/{patient_id}")
+async def list_nutrition_records(
+    patient_id: str,
+    db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(CHW_or_above),
+):
+    q = await db.execute(select(NutritionRecord).where(NutritionRecord.patient_id == patient_id).order_by(NutritionRecord.created_at.desc()))
     return q.scalars().all()
