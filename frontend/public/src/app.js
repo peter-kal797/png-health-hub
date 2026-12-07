@@ -92,6 +92,31 @@ window.addEventListener('offline', updateNetworkStatus);
 // INITIALIZATION
 // ==========================================
 async function init() {
+    // --- THEME HANDLING ---
+  const savedTheme = localStorage.getItem("hub_theme");
+  if (savedTheme === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+    if ($("#btn-theme-toggle")) $("#btn-theme-toggle").textContent = "Light Mode";
+  }
+
+  if ($("#btn-theme-toggle")) {
+    $("#btn-theme-toggle").onclick = () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      if (isDark) {
+        document.documentElement.removeAttribute("data-theme");
+        localStorage.setItem("hub_theme", "light");
+        $("#btn-theme-toggle").textContent = "Dark Mode";
+      } else {
+        document.documentElement.setAttribute("data-theme", "dark");
+        localStorage.setItem("hub_theme", "dark");
+        $("#btn-theme-toggle").textContent = "Light Mode";
+      }
+      // Re-render charts with new text colors
+      if (typeof loadDashboard === "function") {
+        try { loadDashboard(); } catch(e) {}
+      }
+    };
+  }
   // --- Auto-login if the saved JWT is still valid ---
   const savedToken = localStorage.getItem("hub_jwt");
   if (savedToken) {
@@ -737,19 +762,27 @@ async function loadHistory(pid) {
 // ==========================================
 let diagChartInstance = null;
 let timelineChartInstance = null;
-
 async function loadDashboard() {
   try {
+    // 1. Fetch the data
     const data = await api.getAnalytics();
     
+    // 2. Get theme colors for charts
+    const chartTextColor = getComputedStyle(document.documentElement).getPropertyValue('--chart-text').trim() || '#0f172a';
+    const chartGridColor = getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#e2e8f0';
+
+    // 3. Update the numbers
     document.getElementById("stat-patients").textContent = data.total_patients;
     document.getElementById("stat-encounters").textContent = data.total_encounters;
 
+    // 4. Render the Doughnut Chart
     const diagCanvas = document.getElementById('chartDiagnoses');
     if (diagChartInstance) diagChartInstance.destroy();
+
     if (data.top_diagnoses && data.top_diagnoses.length > 0) {
       const labels = data.top_diagnoses.map(d => d.diagnosis);
       const counts = data.top_diagnoses.map(d => d.count);
+
       diagChartInstance = new Chart(diagCanvas, {
         type: 'doughnut',
         data: {
@@ -762,16 +795,21 @@ async function loadDashboard() {
         },
         options: {
           responsive: true,
-          plugins: { legend: { position: 'bottom', labels: { color: '#0f172a' } } }
+          plugins: {
+            legend: { position: 'bottom', labels: { color: chartTextColor } }
+          }
         }
       });
     }
 
+    // 5. Render the Line Chart
     const timelineCanvas = document.getElementById('chartTimeline');
     if (timelineChartInstance) timelineChartInstance.destroy();
+
     if (data.timeline && data.timeline.length > 0) {
       const labels = data.timeline.map(t => t.date);
       const counts = data.timeline.map(t => t.count);
+
       timelineChartInstance = new Chart(timelineCanvas, {
         type: 'line',
         data: {
@@ -779,21 +817,23 @@ async function loadDashboard() {
           datasets: [{
             label: 'Encounters',
             data: counts,
-            borderColor: '#1e3a8a',
-            backgroundColor: 'rgba(30, 58, 138, 0.1)',
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.2)',
             borderWidth: 2,
             tension: 0.3,
             fill: true,
-            pointBackgroundColor: '#1e3a8a'
+            pointBackgroundColor: '#38bdf8'
           }]
         },
         options: {
           responsive: true,
           scales: {
-            y: { beginAtZero: true, ticks: { color: '#64748b' }, grid: { color: '#e2e8f0' } },
-            x: { ticks: { color: '#64748b' }, grid: { display: false } }
+            y: { beginAtZero: true, ticks: { color: chartTextColor }, grid: { color: chartGridColor } },
+            x: { ticks: { color: chartTextColor }, grid: { display: false } }
           },
-          plugins: { legend: { display: false } }
+          plugins: {
+            legend: { display: false }
+          }
         }
       });
     }
