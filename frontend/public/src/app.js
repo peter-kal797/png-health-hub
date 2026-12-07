@@ -61,17 +61,32 @@ window.addEventListener('online', updateNetworkStatus);
 window.addEventListener('offline', updateNetworkStatus);
 
 async function init() {
-  // --- NEW: Auto-login if token exists ---
+  // --- SECURITY CHECK: Auto-login ONLY if token is valid ---
   const savedToken = localStorage.getItem("hub_jwt");
-  const savedFacility = localStorage.getItem("hub_facility");
   
   if (savedToken) {
-    // We have a token, skip the login screen!
-    $("#login-view").classList.add("hidden");
-    $("#app-view").classList.remove("hidden");
-    // We don't have the full_name saved in local storage, so we use a generic greeting or username
+    try {
+      // Decode the JWT to check expiration
+      const payload = JSON.parse(atob(savedToken.split('.')[1]));
+      const exp = payload.exp * 1000; // Convert to ms
+      
+      if (Date.now() < exp) {
+        // Token is still valid
+        $("#login-view").classList.add("hidden");
+        $("#app-view").classList.remove("hidden");
         $("#user-badge").textContent = localStorage.getItem("hub_user_name") || "Clinician";
-    toast("Welcome back");
+        toast("Welcome back");
+      } else {
+        // Token expired. Clear it and force login.
+        localStorage.removeItem("hub_jwt");
+        localStorage.removeItem("hub_user_name");
+        toast("Session expired. Please log in again.");
+      }
+    } catch (e) {
+      // Malformed token. Clear it.
+      localStorage.removeItem("hub_jwt");
+      localStorage.removeItem("hub_user_name");
+    }
   }
 
   deviceKey = await getDeviceKey("123456");
@@ -110,7 +125,10 @@ async function init() {
     } catch (e) { $("#login-status").textContent = "Login failed: " + e.message; }
   };
 
-  $("#btn-logout").onclick = () => { clearToken(); location.reload(); };
+  $("#btn-logout").onclick = () => { 
+  localStorage.clear(); 
+  location.reload(); 
+};
 
     $("#btn-search").onclick = async () => {
     const q = $("#search-input").value.trim();
