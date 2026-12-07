@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
+import datetime
 
 from ..database import get_db
 from ..models import Patient, Vaccination, MaternalRecord, NutritionRecord, DOTSLog
@@ -10,16 +11,22 @@ from ..security.rbac import CHW_or_above, CurrentUser
 
 router = APIRouter(prefix="/api/v1/clinical", tags=["clinical"])
 
-# ---------------- VACCINATIONS ----------------
+# ==========================================
+# 1. VACCINATIONS
+# ==========================================
 @router.post("/vaccinations", response_model=VaccinationOut, status_code=201)
 async def add_vaccination(
     body: VaccinationIn,
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(CHW_or_above),
 ):
+    """
+    Records a new vaccination event for a specific patient.
+    """
+    # Ensure the patient actually exists before attaching a record
     pq = await db.execute(select(Patient).where(Patient.patient_id == body.patient_id))
     if not pq.scalar_one_or_none():
-        raise HTTPException(status_code=404, detail="Patient not found")
+        raise HTTPException(status_code=404, detail="Patient not found. Cannot attach vaccination.")
 
     vax = Vaccination(**body.model_dump())
     db.add(vax)
@@ -33,6 +40,9 @@ async def list_vaccinations(
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(CHW_or_above),
 ):
+    """
+    Retrieves the full vaccination history for a patient, newest first.
+    """
     q = await db.execute(
         select(Vaccination)
         .where(Vaccination.patient_id == patient_id)
@@ -40,16 +50,21 @@ async def list_vaccinations(
     )
     return q.scalars().all()
 
-# ---------------- MATERNAL HEALTH ----------------
+# ==========================================
+# 2. MATERNAL HEALTH (ANC)
+# ==========================================
 @router.post("/maternal", response_model=MaternalRecordOut, status_code=201)
 async def add_maternal_record(
     body: MaternalRecordIn,
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(CHW_or_above),
 ):
+    """
+    Records an Antenatal Care (ANC) visit. Includes BP, weight, and fetal HR.
+    """
     pq = await db.execute(select(Patient).where(Patient.patient_id == body.patient_id))
     if not pq.scalar_one_or_none():
-        raise HTTPException(status_code=404, detail="Patient not found")
+        raise HTTPException(status_code=404, detail="Patient not found. Cannot attach maternal record.")
 
     rec = MaternalRecord(**body.model_dump())
     db.add(rec)
@@ -63,6 +78,9 @@ async def list_maternal_records(
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(CHW_or_above),
 ):
+    """
+    Retrieves the ANC history for a patient.
+    """
     q = await db.execute(
         select(MaternalRecord)
         .where(MaternalRecord.patient_id == patient_id)
@@ -70,19 +88,27 @@ async def list_maternal_records(
     )
     return q.scalars().all()
 
-# ---------------- NUTRITION / MUAC ----------------
+# ==========================================
+# 3. NUTRITION / MUAC (VHA Focus)
+# ==========================================
 @router.post("/nutrition", status_code=201)
 async def add_nutrition_record(
     body: dict,
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(CHW_or_above),
 ):
+    """
+    Records a MUAC (Mid-Upper Arm Circumference) measurement.
+    Automatically calculates SAM/MAM status based on WHO guidelines.
+    """
     muac = body.get("muac_cm", 0)
     status = "NORMAL"
+    
+    # WHO Thresholds for children 6-59 months
     if muac > 0 and muac < 11.5:
-        status = "SAM"
+        status = "SAM" # Severe Acute Malnutrition
     elif muac < 12.5:
-        status = "MAM"
+        status = "MAM" # Moderate Acute Malnutrition
 
     rec = NutritionRecord(
         patient_id=body["patient_id"],
@@ -102,19 +128,24 @@ async def list_nutrition_records(
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(CHW_or_above),
 ):
+    """
+    Retrieves the nutrition screening history for a patient.
+    """
     q = await db.execute(select(NutritionRecord).where(NutritionRecord.patient_id == patient_id).order_by(NutritionRecord.created_at.desc()))
     return q.scalars().all()
 
-# ---------------- DOTS (TB Adherence) ----------------
+# ==========================================
+# 4. TB DOTS TRACKER
+# ==========================================
 @router.post("/dots", status_code=201)
 async def add_dots_log(
     body: dict,
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(CHW_or_above),
 ):
-    from ..models import DOTSLog
-    import datetime
-    
+    """
+    Logs a Directly Observed Treatment (DOTS) event for a TB patient.
+    """
     obs_date = body.get("observed_date") or datetime.date.today().isoformat()
     
     rec = DOTSLog(
@@ -133,6 +164,8 @@ async def list_dots_logs(
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(CHW_or_above),
 ):
-    from ..models import DOTSLog
+    """
+    Retrieves the DOTS adherence history for a patient.
+    """
     q = await db.execute(select(DOTSLog).where(DOTSLog.patient_id == patient_id).order_by(DOTSLog.observed_date.desc()))
     return q.scalars().all()
