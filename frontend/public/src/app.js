@@ -70,27 +70,39 @@ async function init() {
     $("#login-view").classList.add("hidden");
     $("#app-view").classList.remove("hidden");
     // We don't have the full_name saved in local storage, so we use a generic greeting or username
-    $("#user-badge").textContent = "Clinician"; 
+        $("#user-badge").textContent = localStorage.getItem("hub_user_name") || "Clinician";
     toast("Welcome back");
   }
 
   deviceKey = await getDeviceKey("123456");
   $("#sync-badge").onclick = flushQueue;
   checkQueue();
-    // VHA Mode Toggle
+    // VHA Mode Toggle (Smooth, no reload)
   const isVhaMode = localStorage.getItem("hub_vha_mode") === "true";
-  if (isVhaMode) document.body.classList.add("vha-mode");
-  
+  if (isVhaMode) {
+    document.body.classList.add("vha-mode");
+    $("#btn-vha-toggle").textContent = "Toggle VHA Mode (ON)";
+  }
+
   $("#btn-vha-toggle").onclick = () => {
     const current = localStorage.getItem("hub_vha_mode") === "true";
-    localStorage.setItem("hub_vha_mode", !current);
-    location.reload(); // Reload to apply CSS changes cleanly
+    const newMode = !current;
+    localStorage.setItem("hub_vha_mode", newMode);
+    
+    if (newMode) {
+      document.body.classList.add("vha-mode");
+      $("#btn-vha-toggle").textContent = "Toggle VHA Mode (ON)";
+    } else {
+      document.body.classList.remove("vha-mode");
+      $("#btn-vha-toggle").textContent = "Toggle VHA Mode";
+    }
   };
 
   $("#btn-login").onclick = async () => {
     try {
       const res = await api.login($("#username").value, $("#password").value);
       setToken(res.access_token, res.facility);
+            localStorage.setItem("hub_user_name", res.full_name);
       $("#login-view").classList.add("hidden");
       $("#app-view").classList.remove("hidden");
       $("#user-badge").textContent = res.full_name;
