@@ -311,8 +311,21 @@ async function init() {
     catch (e) { toast("Failed: " + e.message); }
   };
 
-  $("#btn-save-maternal").onclick = async () => {
+    $("#btn-save-maternal").onclick = async () => {
     if (!currentPatient) return;
+    
+    const bpString = $("#mat-bp").value || "";
+    // Check for high BP (e.g., 140/90 or higher)
+    const bpMatch = bpString.match(/(\d+)\/(\d+)/);
+    if (bpMatch) {
+      const systolic = parseInt(bpMatch[1]);
+      const diastolic = parseInt(bpMatch[2]);
+      if (systolic >= 140 || diastolic >= 90) {
+        const proceed = confirm("⚠️ PRE-ECLAMPSIA ALERT ⚠️\n\nHigh Blood Pressure detected. Please refer this patient to a hospital immediately.\n\nProceed with saving?");
+        if (!proceed) return;
+      }
+    }
+
     const body = {
       patient_id: currentPatient.patient_id, visit_date: $("#mat-date").value,
       gestational_age_weeks: $("#mat-age").value ? parseInt($("#mat-age").value) : null,
@@ -612,11 +625,58 @@ async function loadNutrition(pid) {
 
 async function loadMaternal(pid) {
   const timeline = $("#mat-timeline");
+  const checklist = $("#anc-checklist");
+  
   timeline.innerHTML = '<div style="color:#94a3b8;">Loading...</div>';
+  
   try {
     const history = await api.listMaternal(pid);
-    timeline.innerHTML = history.length ? history.map(m => '<div class="timeline-item"><div class="timeline-date">' + m.visit_date + '</div><div class="timeline-content">Weeks: ' + (m.gestational_age_weeks || '-') + ' | BP: ' + (m.blood_pressure || '-') + ' | Weight: ' + (m.weight || '-') + '<br>' + (m.notes || '') + '</div></div>').join('') : '<div style="color:#94a3b8;">None.</div>';
-  } catch (e) { timeline.innerHTML = '<div style="color:#ef4444;">Failed.</div>'; }
+    
+    // Dynamic ANC Checklist based on visit count
+    const visitCount = history.length + 1;
+    let checklistHTML = "";
+    
+    if (visitCount === 1) {
+      checklistHTML = `
+        <ul style="padding-left: 20px; margin: 0;">
+          <li>Confirm pregnancy & calculate EDD</li>
+          <li>Check BP & Weight</li>
+          <li>Provide Iron & Folic Acid</li>
+          <li><strong>Malaria IPTP Dose 1</strong> (if > 13 weeks)</li>
+          <li>Tetanus Toxoid</li>
+        </ul>`;
+    } else if (visitCount === 2 || visitCount === 3) {
+      checklistHTML = `
+        <ul style="padding-left: 20px; margin: 0;">
+          <li>Check BP & Weight</li>
+          <li><strong>Malaria IPTP Dose ${visitCount}</strong></li>
+          <li>Provide Iron & Folic Acid</li>
+        </ul>`;
+    } else {
+      checklistHTML = `
+        <ul style="padding-left: 20px; margin: 0;">
+          <li>Check BP & Weight</li>
+          <li>Birth preparedness counseling</li>
+          <li>Refer if high risk (e.g., high BP)</li>
+        </ul>`;
+    }
+    checklist.innerHTML = `<strong>This is Visit #${visitCount}. Ensure:</strong>${checklistHTML}`;
+
+    // Render Timeline
+    timeline.innerHTML = history.length ? history.map(m => `
+      <div class="timeline-item">
+        <div class="timeline-date">${m.visit_date}</div>
+        <div class="timeline-content">
+          Weeks: ${m.gestational_age_weeks || '-'} | BP: ${m.blood_pressure || '-'} | Weight: ${m.weight || '-'}
+          <br>${m.notes || ''}
+        </div>
+      </div>
+    `).join('') : '<div style="color:#94a3b8;">None.</div>';
+    
+  } catch (e) { 
+    timeline.innerHTML = '<div style="color:#ef4444;">Failed to load.</div>'; 
+    checklist.innerHTML = '';
+  }
 }
 
 async function selectPatient(patient) {

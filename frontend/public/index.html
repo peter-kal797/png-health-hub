@@ -203,16 +203,25 @@
             <div class="card"><h2>Screening History</h2><div id="nut-timeline"></div></div>
           </div>
 
-          <div id="tab-maternal" class="tab-content hidden">
+                    <div id="tab-maternal" class="tab-content hidden">
             <div class="card">
               <h2>Record Maternal Visit</h2>
+              
+              <!-- ANC CHECKLIST -->
+              <div style="background: #0f172a; border: 1px solid #0ea5e9; border-radius: 6px; padding: 16px; margin-bottom: 24px;">
+                <h3 style="margin-top: 0; color: #0ea5e9; font-size: 1rem;">Visit Checklist (PNG Protocols)</h3>
+                <div id="anc-checklist" style="font-size: 14px; color: #94a3b8;">
+                  <!-- Filled dynamically by JS based on visit count -->
+                </div>
+              </div>
+
               <div class="grid-2">
                 <div><div class="label">Visit Date</div><input id="mat-date" type="date" /></div>
-                <div><div class="label">Weeks</div><input id="mat-age" type="number" /></div>
+                <div><div class="label">Gestational Age (Weeks)</div><input id="mat-age" type="number" /></div>
               </div>
               <div class="grid-2">
                 <div><div class="label">BP</div><input id="mat-bp" /></div>
-                <div><div class="label">Weight</div><input id="mat-weight" /></div>
+                <div><div class="label">Weight (kg)</div><input id="mat-weight" /></div>
               </div>
               <div class="grid-2">
                 <div><div class="label">Fetal HR</div><input id="mat-fhr" /></div>
