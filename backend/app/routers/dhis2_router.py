@@ -55,7 +55,6 @@ async def dhis2_summary(
 async def push_to_tracker(
     encounter_id: str,
     db: AsyncSession = Depends(get_db),
-    user: CurrentUser = Depends(CHW_or_above),
 ):
     """
     Pushes a single clinical encounter to the DHIS2 Tracker API.
