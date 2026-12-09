@@ -5,6 +5,8 @@ from datetime import datetime
 import httpx
 import base64
 import uuid
+import random
+import string
 
 from ..database import get_db
 from ..models import Patient, Encounter, Vaccination
@@ -12,6 +14,15 @@ from ..security.rbac import MO_or_admin, CHW_or_above, CurrentUser
 from ..config import settings
 
 router = APIRouter(prefix="/api/v1/dhis2", tags=["dhis2"])
+
+
+def generate_dhis2_uid() -> str:
+    """
+    Generates a DHIS2-compliant UID: 11 chars, alphanumeric, starting with a letter.
+    """
+    first_char = random.choice(string.ascii_letters)
+    rest = ''.join(random.choices(string.ascii_letters + string.digits, k=10))
+    return first_char + rest
 
 
 @router.get("/summary")
@@ -85,10 +96,10 @@ async def push_to_tracker(
     if encounter.medications_prescribed and encounter.medications_prescribed != "None":
         data_values.append({"dataElement": settings.DHIS2_ELEMENT_MEDS, "value": encounter.medications_prescribed})
 
-    # Generate UUIDs for the composite request
-    tei_id = str(uuid.uuid4())
-    enrollment_id = str(uuid.uuid4())
-    event_id = str(uuid.uuid4())
+    # Generate DHIS2-compliant UIDs (11 chars, alphanumeric, starting with letter)
+    tei_id = generate_dhis2_uid()
+    enrollment_id = generate_dhis2_uid()
+    event_id = generate_dhis2_uid()
     current_date = datetime.utcnow().strftime("%Y-%m-%d")
 
     event_payload = {
