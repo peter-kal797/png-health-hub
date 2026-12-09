@@ -97,7 +97,7 @@ async def push_to_tracker(
     try:
         async with httpx.AsyncClient() as client:
             response = await client.post(
-                f"{settings.DHIS2_URL}/api/tracker/events",
+                f"{settings.DHIS2_URL}/api/tracker",
                 json=event_payload,
                 headers=headers,
                 timeout=10.0,
