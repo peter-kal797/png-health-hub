@@ -13,9 +13,45 @@ from ..config import settings
 
 router = APIRouter(prefix="/api/v1/dhis2", tags=["dhis2"])
 
-# ... (Keep your existing GET /summary endpoint exactly as it is) ...
 
-@router.post("/tracker/push/{encounter_id}")
+@router.get("/summary")
+async def dhis2_summary(
+    db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(MO_or_admin),
+):
+    province_q = await db.execute(
+        select(Patient.home_province, func.count(Patient.patient_id)).group_by(Patient.home_province)
+    )
+    by_province = [{"province": r[0], "count": r[1]} for r in province_q.all()]
+
+    diag_q = await db.execute(
+        select(Encounter.diagnosis, func.count(Encounter.encounter_id))
+        .group_by(Encounter.diagnosis)
+        .order_by(func.count(Encounter.encounter_id).desc())
+        .limit(20)
+    )
+    by_diagnosis = [{"diagnosis": r[0], "count": r[1]} for r in diag_q.all()]
+
+    vax_q = await db.execute(
+        select(Vaccination.vaccine_name, func.count(Vaccination.id)).group_by(Vaccination.vaccine_name)
+    )
+    by_vaccine = [{"vaccine": r[0], "count": r[1]} for r in vax_q.all()]
+
+    return {
+        "generated_at": datetime.utcnow().isoformat(),
+        "reporting_period": datetime.utcnow().strftime("%Y-%m"),
+        "dataElements": {
+            "totalPatients": await db.scalar(select(func.count(Patient.patient_id))),
+            "totalEncounters": await db.scalar(select(func.count(Encounter.encounter_id))),
+            "totalVaccinations": await db.scalar(select(func.count(Vaccination.id))),
+        },
+        "byProvince": by_province,
+        "byDiagnosis": by_diagnosis,
+        "byVaccine": by_vaccine,
+    }
+
+
+@router.post("/tracker/push/{encounter_id}/")  # <--- ADDED TRAILING SLASH
 async def push_to_tracker(
     encounter_id: str,
     db: AsyncSession = Depends(get_db),
@@ -41,11 +77,11 @@ async def push_to_tracker(
             {
                 "event": str(uuid.uuid4()),
                 "program": settings.DHIS2_TRACKER_PROGRAM_UID,
-                "programStage": "dummy_stage_uid", # Needs real UID of the Program Stage
+                "programStage": "dummy_stage_uid",  # Needs real UID of the Program Stage
                 "orgUnit": settings.DHIS2_TRACKER_ORG_UNIT_UID,
                 "occurredAt": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000"),
                 "status": "COMPLETED",
-                "trackedEntityInstance": patient.patient_id, # We use our patient_id as the TEI
+                "trackedEntityInstance": patient.patient_id,  # We use our patient_id as the TEI
                 "dataValues": [
                     # Map our local fields to DHIS2 Data Element UIDs
                     {"dataElement": "dummy_element_symptoms", "value": encounter.symptoms},
