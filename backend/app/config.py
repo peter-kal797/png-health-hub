@@ -17,8 +17,15 @@ class Settings(BaseSettings):
     DHIS2_USERNAME: str = "demo_en"
     DHIS2_PASSWORD: str = "Test@123"
 
-    DHIS2_TRACKER_PROGRAM_UID: str = "rcjxtpRhxmv"
+    # DHIS2 Tracker UIDs (NCD Patient Monitoring)
+    DHIS2_TRACKER_PROGRAM_UID: str = "rcjxtpRHxmv"
     DHIS2_TRACKER_ORG_UNIT_UID: str = "YSpnlhKsHy"
+    DHIS2_TRACKER_STAGE_UID: str = "kHqCKLGgyph"
+    
+    # Data Elements (Hypertension)
+    DHIS2_ELEMENT_SYSTOLIC: str = "nJlshqGqdLZ"
+    DHIS2_ELEMENT_DIASTOLIC: str = "DcLNBvkQdjf"
+    DHIS2_ELEMENT_MEDS: str = "KywTZywRvCw"
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False)
 
@@ -34,4 +41,4 @@ class Settings(BaseSettings):
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
 
-settings = Settings()  # type: ignore
+settings = Settings()

@@ -68,21 +68,33 @@ async def push_to_tracker(
     pat_q = await db.execute(select(Patient).where(Patient.patient_id == encounter.patient_id))
     patient = pat_q.scalar_one_or_none()
 
+    # Parse blood pressure (e.g., "120/80" -> systolic: 120, diastolic: 80)
+    sys_bp = None
+    dia_bp = None
+    if encounter.blood_pressure and "/" in encounter.blood_pressure:
+        parts = encounter.blood_pressure.split("/")
+        sys_bp = parts[0].strip()
+        dia_bp = parts[1].strip()
+
+    data_values = []
+    if sys_bp:
+        data_values.append({"dataElement": settings.DHIS2_ELEMENT_SYSTOLIC, "value": sys_bp})
+    if dia_bp:
+        data_values.append({"dataElement": settings.DHIS2_ELEMENT_DIASTOLIC, "value": dia_bp})
+    if encounter.medications_prescribed and encounter.medications_prescribed != "None":
+        data_values.append({"dataElement": settings.DHIS2_ELEMENT_MEDS, "value": encounter.medications_prescribed})
+
     event_payload = {
         "events": [
             {
                 "event": str(uuid.uuid4()),
                 "program": settings.DHIS2_TRACKER_PROGRAM_UID,
-                "programStage": "dummy_stage_uid",
+                "programStage": settings.DHIS2_TRACKER_STAGE_UID,
                 "orgUnit": settings.DHIS2_TRACKER_ORG_UNIT_UID,
                 "occurredAt": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000"),
                 "status": "COMPLETED",
                 "trackedEntityInstance": patient.patient_id,
-                "dataValues": [
-                    {"dataElement": "dummy_element_symptoms", "value": encounter.symptoms},
-                    {"dataElement": "dummy_element_diagnosis", "value": encounter.diagnosis},
-                    {"dataElement": "dummy_element_meds", "value": encounter.medications_prescribed},
-                ],
+                "dataValues": data_values,
             }
         ]
     }
