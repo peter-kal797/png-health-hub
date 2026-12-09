@@ -7,12 +7,11 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text, select, func
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import engine, AsyncSessionLocal
-from app.models import Patient, Encounter
 from app.routers import (
     auth_router, clinical_router, encounters_router, facilities_router,
     fhir_router, operations_router, patients_router, reports_router,
@@ -152,7 +151,7 @@ async def lifespan(app: FastAPI):
     await engine.dispose()
 
 
-app = FastAPI(title="PNG Health Hub", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="PNG HealthLink", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -169,6 +168,7 @@ for r in (
     supply_chain_router, guidelines_router, surveillance_router,
 ):
     app.include_router(r.router)
+
 
 @app.get("/health")
 async def health():
