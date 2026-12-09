@@ -116,13 +116,3 @@ async def push_to_tracker(
         }
     except httpx.RequestError as exc:
         raise HTTPException(status_code=502, detail=f"DHIS2 Connection Error: {exc}")
-
-
-@router.post("/tracker/push/{encounter_id}/")
-async def push_to_tracker_slash(
-    encounter_id: str,
-    db: AsyncSession = Depends(get_db),
-    user: CurrentUser = Depends(CHW_or_above),
-):
-    """Alias for trailing slash — reuses the main handler."""
-    return await push_to_tracker(encounter_id, db, user)
