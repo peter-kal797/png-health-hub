@@ -3,6 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    # Database & Auth
     DATABASE_URL: str
     JWT_SECRET: str
     JWT_ALG: str = "HS256"
@@ -10,9 +11,14 @@ class Settings(BaseSettings):
     SMS_MASTER_PSK: str
     CORS_ORIGINS: str = "http://localhost:5173"
     LOG_LEVEL: str = "INFO"
-    DHIS2_URL: str = "https://play.dhis2.org/2.40.1"  # Default to DHIS2 Play Server
-    DHIS2_USERNAME: str = "admin"
-    DHIS2_PASSWORD: str = "district"
+
+    # DHIS2 Configuration (WHO Demo Server)
+    DHIS2_URL: str = "https://dhis2.smrwho.org"
+    DHIS2_USERNAME: str = "demo_en"
+    DHIS2_PASSWORD: str = "Test@123"
+
+    DHIS2_TRACKER_PROGRAM_UID: str = "rcjxtpRhxmv"
+    DHIS2_TRACKER_ORG_UNIT_UID: str = "YSpnlhKsHy"
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False)
 
