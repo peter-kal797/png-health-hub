@@ -95,9 +95,14 @@ async def push_to_tracker(
         "trackedEntities": [
             {
                 "trackedEntity": tei_id,
-                "trackedEntityType": "woQGZGvSQJt",  # <-- Patient
+                "trackedEntityType": "woQGZGvSQJt",  # Patient
                 "orgUnit": settings.DHIS2_TRACKER_ORG_UNIT_UID,
-                "attributes": [],
+                "attributes": [
+                    {"attribute": "tPiycyHdxNH", "value": patient.patient_id},
+                    {"attribute": "XgLygYbMseO", "value": patient.first_name},
+                    {"attribute": "jgyUlleYQri", "value": patient.last_name},
+                    {"attribute": "XdewKopCrfh", "value": patient.date_of_birth.isoformat()},
+                ],
                 "enrollments": [
                     {
                         "enrollment": enrollment_id,
