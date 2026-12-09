@@ -59,6 +59,7 @@ async def push_to_tracker(
 ):
     """
     Pushes a single clinical encounter to the DHIS2 Tracker API.
+    Creates a new Tracked Entity, Enrollment, and Event.
     """
     enc_q = await db.execute(select(Encounter).where(Encounter.encounter_id == encounter_id))
     encounter = enc_q.scalar_one_or_none()
@@ -68,7 +69,7 @@ async def push_to_tracker(
     pat_q = await db.execute(select(Patient).where(Patient.patient_id == encounter.patient_id))
     patient = pat_q.scalar_one_or_none()
 
-    # Parse blood pressure (e.g., "120/80" -> systolic: 120, diastolic: 80)
+    # Parse BP "120/80" -> sys: "120", dia: "80"
     sys_bp = None
     dia_bp = None
     if encounter.blood_pressure and "/" in encounter.blood_pressure:
@@ -84,17 +85,41 @@ async def push_to_tracker(
     if encounter.medications_prescribed and encounter.medications_prescribed != "None":
         data_values.append({"dataElement": settings.DHIS2_ELEMENT_MEDS, "value": encounter.medications_prescribed})
 
+    # Generate UUIDs for the composite request
+    tei_id = str(uuid.uuid4())
+    enrollment_id = str(uuid.uuid4())
+    event_id = str(uuid.uuid4())
+    current_date = datetime.utcnow().strftime("%Y-%m-%d")
+
     event_payload = {
-        "events": [
+        "trackedEntities": [
             {
-                "event": str(uuid.uuid4()),
-                "program": settings.DHIS2_TRACKER_PROGRAM_UID,
-                "programStage": settings.DHIS2_TRACKER_STAGE_UID,
+                "trackedEntity": tei_id,
+                "trackedEntityType": "woQGZGvSQJt",  # <-- Patient
                 "orgUnit": settings.DHIS2_TRACKER_ORG_UNIT_UID,
-                "occurredAt": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000"),
-                "status": "COMPLETED",
-                "trackedEntityInstance": patient.patient_id,
-                "dataValues": data_values,
+                "attributes": [],
+                "enrollments": [
+                    {
+                        "enrollment": enrollment_id,
+                        "program": settings.DHIS2_TRACKER_PROGRAM_UID,
+                        "orgUnit": settings.DHIS2_TRACKER_ORG_UNIT_UID,
+                        "trackedEntityType": "woQGZGvSQJt",
+                        "enrolledAt": current_date,
+                        "occurredAt": current_date,
+                        "status": "ACTIVE",
+                        "events": [
+                            {
+                                "event": event_id,
+                                "program": settings.DHIS2_TRACKER_PROGRAM_UID,
+                                "programStage": settings.DHIS2_TRACKER_STAGE_UID,
+                                "orgUnit": settings.DHIS2_TRACKER_ORG_UNIT_UID,
+                                "occurredAt": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000"),
+                                "status": "COMPLETED",
+                                "dataValues": data_values,
+                            }
+                        ],
+                    }
+                ],
             }
         ]
     }
