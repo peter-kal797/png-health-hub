@@ -23,7 +23,7 @@ export async function checkConnectivity() {
     const controller = new AbortController();
     const t = setTimeout(() => controller.abort(), 5000);
     const res = await fetch(`${BASE}/health`, {
-      method: "HEAD",
+      method: "GET",
       cache: "no-store",
       signal: controller.signal,
     });
