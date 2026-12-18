@@ -38,16 +38,36 @@ async function flushQueue() {
   const pending = await listPending();
   if (!pending.length) return;
   toast("Syncing...");
-  try {
-    for (const rec of pending) {
+  let successCount = 0;
+  let failCount = 0;
+  let lastError = null;
+
+  for (const rec of pending) {
+    try {
       const item = await decryptQueueItem(deviceKey, rec);
       await api.createEncounter(item);
       await markSynced(rec.id);
+      successCount++;
+    } catch (e) {
+      failCount++;
+      lastError = e.message || "unknown error";
+      console.error("Queue item failed:", e);
+      // If it's a 409 duplicate (already synced), mark as synced anyway
+      if (e.message && e.message.includes("409")) {
+        await markSynced(rec.id);
+        successCount++;
+        failCount--;
+      }
     }
-    toast("Synced!");
-    checkQueue();
-    if (currentPatient) loadHistory(currentPatient.patient_id);
-  } catch (e) { toast("Sync failed: " + e.message); }
+  }
+
+  checkQueue();
+  if (currentPatient) loadHistory(currentPatient.patient_id);
+  if (failCount === 0) {
+    toast(`Synced ${successCount} encounter(s)!`);
+  } else {
+    toast(`Synced ${successCount}, failed ${failCount}: ${lastError}`);
+  }
 }
 
 // Tab navigation
