@@ -17,9 +17,6 @@ router = APIRouter(prefix="/api/v1/dhis2", tags=["dhis2"])
 
 
 def generate_dhis2_uid() -> str:
-    """
-    Generates a DHIS2-compliant UID: 11 chars, alphanumeric, starting with a letter.
-    """
     first_char = random.choice(string.ascii_letters)
     rest = ''.join(random.choices(string.ascii_letters + string.digits, k=10))
     return first_char + rest
@@ -62,16 +59,74 @@ async def dhis2_summary(
     }
 
 
+@router.post("/export")
+async def export_to_dhis2(
+    db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(CHW_or_above),
+):
+    """Push aggregate counts to DHIS2 Data Value Sets API."""
+    summary = await dhis2_summary(db, user)
+
+    DATA_ELEMENT_MAP = {
+        "totalPatients": "fbfJHSPpUQD",
+        "totalEncounters": "cYeuwXTCPkU",
+        "totalVaccinations": "Jtf34kNZhzP",
+    }
+    ORG_UNIT = settings.DHIS2_TRACKER_ORG_UNIT_UID
+
+    data_values = []
+    for key, value in summary["dataElements"].items():
+        if key in DATA_ELEMENT_MAP and value is not None:
+            data_values.append({
+                "dataElement": DATA_ELEMENT_MAP[key],
+                "orgUnit": ORG_UNIT,
+                "value": str(value),
+            })
+
+    payload = {
+        "dataSet": "pBOMPrpg1QX",
+        "period": summary["reporting_period"].replace("-", ""),
+        "orgUnit": ORG_UNIT,
+        "dataValues": data_values,
+    }
+
+    auth_string = f"{settings.DHIS2_USERNAME}:{settings.DHIS2_PASSWORD}"
+    auth_header = base64.b64encode(auth_string.encode()).decode()
+    headers = {
+        "Authorization": f"Basic {auth_header}",
+        "Content-Type": "application/json",
+    }
+
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{settings.DHIS2_URL}/api/dataValueSets",
+                json=payload,
+                headers=headers,
+                timeout=10.0,
+            )
+
+        if response.status_code not in [200, 201]:
+            raise HTTPException(
+                status_code=500,
+                detail=f"DHIS2 Error: {response.text}",
+            )
+
+        return {
+            "status": "success",
+            "message": "Data exported to DHIS2 successfully",
+            "dhis2_response": response.json(),
+        }
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=502, detail=f"DHIS2 Connection Error: {exc}")
+
+
 @router.post("/tracker/push/{encounter_id}")
 async def push_to_tracker(
     encounter_id: str,
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(CHW_or_above),
 ):
-    """
-    Pushes a single clinical encounter to the DHIS2 Tracker API.
-    Creates a new Tracked Entity, Enrollment, and Event.
-    """
     enc_q = await db.execute(select(Encounter).where(Encounter.encounter_id == encounter_id))
     encounter = enc_q.scalar_one_or_none()
     if not encounter:
@@ -80,7 +135,6 @@ async def push_to_tracker(
     pat_q = await db.execute(select(Patient).where(Patient.patient_id == encounter.patient_id))
     patient = pat_q.scalar_one_or_none()
 
-    # Parse BP "120/80" -> sys: "120", dia: "80"
     sys_bp = None
     dia_bp = None
     if encounter.blood_pressure and "/" in encounter.blood_pressure:
@@ -96,7 +150,6 @@ async def push_to_tracker(
     if encounter.medications_prescribed and encounter.medications_prescribed != "None":
         data_values.append({"dataElement": settings.DHIS2_ELEMENT_MEDS, "value": encounter.medications_prescribed})
 
-    # Generate DHIS2-compliant UIDs (11 chars, alphanumeric, starting with letter)
     tei_id = generate_dhis2_uid()
     enrollment_id = generate_dhis2_uid()
     event_id = generate_dhis2_uid()
@@ -106,7 +159,7 @@ async def push_to_tracker(
         "trackedEntities": [
             {
                 "trackedEntity": tei_id,
-                "trackedEntityType": "woQGZGvSQJt",  # Patient
+                "trackedEntityType": "woQGZGvSQJt",
                 "orgUnit": settings.DHIS2_TRACKER_ORG_UNIT_UID,
                 "attributes": [
                     {"attribute": "tPiycyHdxNH", "value": patient.patient_id},

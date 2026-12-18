@@ -1,4 +1,4 @@
-import { api, setToken, clearToken, isOnline } from "./api.js";
+import { api, setToken, clearToken, isOnline, checkConnectivity } from "./api.js";
 import { getDeviceKey } from "./crypto.js";
 import { cachePatient, queueEncounter, listPending, markSynced, decryptQueueItem } from "./db.js";
 
@@ -13,28 +13,19 @@ const toast = (msg) => {
   setTimeout(() => el.classList.remove("show"), 3000);
 };
 
-// ==========================================
-// ROLE-BASED UI
-// ==========================================
+// Role-based UI
 function applyRoleBasedUI() {
   const userRole = localStorage.getItem("hub_user_role") || "CommunityHealthWorker";
-
-  // Hide the manual toggle button. Roles drive the UI now.
   const toggleBtn = $("#btn-vha-toggle");
   if (toggleBtn) toggleBtn.style.display = "none";
-
-  // Simplify the UI for frontline health workers
   if (userRole === "CommunityHealthWorker" || userRole === "VillageHealthAssistant") {
     document.body.classList.add("vha-mode");
   } else {
-    // Doctors and Admins get the full clinical view
     document.body.classList.remove("vha-mode");
   }
 }
 
-// ==========================================
-// OFFLINE QUEUE HANDLERS
-// ==========================================
+// Offline queue
 async function checkQueue() {
   const pending = await listPending();
   const badge = $("#sync-badge");
@@ -59,9 +50,7 @@ async function flushQueue() {
   } catch (e) { toast("Sync failed: " + e.message); }
 }
 
-// ==========================================
-// TAB NAVIGATION
-// ==========================================
+// Tab navigation
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -71,20 +60,31 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   };
 });
 
-// ==========================================
-// NETWORK STATUS
-// ==========================================
-function updateNetworkStatus() {
+// ---------- Network status (FIXED) ----------
+let networkCheckInterval = null;
+let lastKnownOnline = true;
+
+async function updateNetworkStatus() {
   const el = document.getElementById('network-status');
-  if (navigator.onLine) {
+  const online = await checkConnectivity();
+  lastKnownOnline = online;
+
+  if (online) {
     el.innerHTML = '<span style="width: 10px; height: 10px; background: #10b981; border-radius: 50%; display: inline-block;"></span> Online';
     el.style.color = '#059669';
   } else {
     el.innerHTML = '<span style="width: 10px; height: 10px; background: #ef4444; border-radius: 50%; display: inline-block;"></span> Offline';
     el.style.color = '#dc2626';
   }
+  return online;
 }
-updateNetworkStatus();
+
+function startNetworkMonitoring() {
+  updateNetworkStatus();
+  if (networkCheckInterval) clearInterval(networkCheckInterval);
+  networkCheckInterval = setInterval(updateNetworkStatus, 10000);
+}
+
 window.addEventListener('online', updateNetworkStatus);
 window.addEventListener('offline', updateNetworkStatus);
 
@@ -92,7 +92,7 @@ window.addEventListener('offline', updateNetworkStatus);
 // INITIALIZATION
 // ==========================================
 async function init() {
-    // --- THEME HANDLING ---
+  // Theme
   const savedTheme = localStorage.getItem("hub_theme");
   if (savedTheme === "dark") {
     document.documentElement.setAttribute("data-theme", "dark");
@@ -111,13 +111,13 @@ async function init() {
         localStorage.setItem("hub_theme", "dark");
         $("#btn-theme-toggle").textContent = "Light Mode";
       }
-      // Re-render charts with new text colors
       if (typeof loadDashboard === "function") {
-        try { loadDashboard(); } catch(e) {}
+        try { loadDashboard(); } catch (e) {}
       }
     };
   }
-  // --- Auto-login if the saved JWT is still valid ---
+
+  // Auto-login
   const savedToken = localStorage.getItem("hub_jwt");
   if (savedToken) {
     try {
@@ -141,8 +141,9 @@ async function init() {
   deviceKey = await getDeviceKey("123456");
   $("#sync-badge").onclick = flushQueue;
   checkQueue();
+  startNetworkMonitoring();
 
-  // --- LOGIN ---
+  // Login
   $("#btn-login").onclick = async () => {
     try {
       const res = await api.login($("#username").value, $("#password").value);
@@ -154,17 +155,16 @@ async function init() {
       $("#app-view").classList.remove("hidden");
       $("#user-badge").textContent = res.full_name;
       toast("Authenticated");
-
-      applyRoleBasedUI(); // The fix: apply role UI immediately after login
+      applyRoleBasedUI();
     } catch (e) {
       $("#login-status").textContent = "Login failed: " + e.message;
     }
   };
 
-  // --- LOGOUT ---
+  // Logout
   $("#btn-logout").onclick = () => { localStorage.clear(); location.reload(); };
 
-  // --- PATIENT SEARCH ---
+  // Patient search
   $("#btn-search").onclick = async () => {
     const q = $("#search-input").value.trim();
     try {
@@ -182,7 +182,7 @@ async function init() {
     } catch (e) { toast("Search failed: " + e.message); }
   };
 
-  // --- DIAGNOSIS SEARCH ---
+  // Diagnosis search
   $("#btn-diag-search").onclick = async () => {
     const q = $("#diag-search").value.trim();
     if (!q) return;
@@ -206,7 +206,7 @@ async function init() {
     } catch (e) { toast("Search failed: " + e.message); }
   };
 
-  // --- QR SCANNER ---
+  // QR scanner
   let html5QrCode = null;
   $("#btn-scan").onclick = async () => {
     const modal = document.getElementById("scanner-modal");
@@ -236,7 +236,7 @@ async function init() {
     document.getElementById("scanner-modal").style.display = "none";
   };
 
-  // --- REGISTER PATIENT ---
+  // Register patient
   $("#btn-show-register").onclick = () => {
     document.getElementById("registerModal").style.display = "flex";
   };
@@ -251,96 +251,95 @@ async function init() {
     const allergies = document.getElementById("regAllergies").value || 'None';
 
     if (!fName || !lName || !dob) {
-        alert("First Name, Last Name, and Date of Birth are required!");
-        return;
+      alert("First Name, Last Name, and Date of Birth are required!");
+      return;
     }
 
     const randomNum = Math.floor(Math.random() * 900000) + 100000;
     const patientId = `PNG-SP-${randomNum}`;
 
     try {
-        await api.registerPatient({
-            patient_id: patientId,
-            first_name: fName,
-            last_name: lName,
-            date_of_birth: dob,
-            gender: gender,
-            home_province: province,
-            blood_type: blood,
-            severe_allergies: allergies
-        });
-        
-        alert(`Patient Registered Successfully! ID: ${patientId}`);
-        document.getElementById('registerModal').style.display = 'none';
-        document.getElementById('regFirstName').value = '';
-        document.getElementById('regLastName').value = '';
-        document.getElementById('regDob').value = '';
-        
-        $("#search-input").value = patientId;
-        $("#btn-search").click();
+      await api.registerPatient({
+        patient_id: patientId,
+        first_name: fName,
+        last_name: lName,
+        date_of_birth: dob,
+        gender: gender,
+        home_province: province,
+        blood_type: blood,
+        severe_allergies: allergies
+      });
+      alert(`Patient Registered Successfully! ID: ${patientId}`);
+      document.getElementById('registerModal').style.display = 'none';
+      document.getElementById('regFirstName').value = '';
+      document.getElementById('regLastName').value = '';
+      document.getElementById('regDob').value = '';
+      $("#search-input").value = patientId;
+      $("#btn-search").click();
     } catch (e) {
-        alert(`Error: ${e.message || 'Failed to register patient'}`);
+      alert(`Error: ${e.message || 'Failed to register patient'}`);
     }
   };
 
-  // --- SAVE ENCOUNTER ---
+  // Save encounter (FIXED: try network, fall back to queue on real failure)
   $("#btn-save-encounter").onclick = async () => {
     if (!currentPatient) return;
-    
+
     const symptoms = ($("#enc-symptoms").value || "").toLowerCase();
     let redFlag = null;
     if (symptoms.includes("cough") && (symptoms.includes("2 weeks") || symptoms.includes("3 weeks") || symptoms.includes("blood"))) {
-        redFlag = "Suspected TB: Cough > 2 weeks or hemoptysis detected. Please create a referral immediately.";
+      redFlag = "Suspected TB: Cough > 2 weeks or hemoptysis detected. Please create a referral immediately.";
     } else if (symptoms.includes("fever") && symptoms.includes("chills")) {
-        redFlag = "Suspected Malaria: Fever + Chills. Please check RDT or create a referral.";
+      redFlag = "Suspected Malaria: Fever + Chills. Please check RDT or create a referral.";
+    }
+    if (redFlag) {
+      const proceed = confirm(`⚠️ CLINICAL ALERT ⚠️\n\n${redFlag}\n\nDo you want to proceed with saving this encounter?`);
+      if (!proceed) return;
     }
 
-    if (redFlag) {
-        const proceed = confirm(`⚠️ CLINICAL ALERT ⚠️\n\n${redFlag}\n\nDo you want to proceed with saving this encounter?`);
-        if (!proceed) return;
-    }
-    
-    const eventId = (typeof crypto !== 'undefined' && crypto.randomUUID) 
-        ? crypto.randomUUID() 
-        : Date.now().toString() + Math.random().toString();
+    const eventId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : Date.now().toString() + Math.random().toString();
 
     const enc = {
-      patient_id: currentPatient.patient_id, 
-      facility_name: "CHW_LOCAL", 
+      patient_id: currentPatient.patient_id,
+      facility_name: "CHW_LOCAL",
       health_worker_id: "device",
-      symptoms: $("#enc-symptoms").value || "None", 
+      symptoms: $("#enc-symptoms").value || "None",
       diagnosis: $("#enc-diagnosis").value || "None",
-      medications_prescribed: $("#enc-meds").value || "None", 
+      medications_prescribed: $("#enc-meds").value || "None",
       blood_pressure: $("#enc-bp").value || null,
-      temperature: $("#enc-temp").value || null, 
+      temperature: $("#enc-temp").value || null,
       heart_rate: $("#enc-hr").value || null,
-      weight: $("#enc-weight").value || null, 
+      weight: $("#enc-weight").value || null,
       client_event_id: eventId
     };
-    
+
     try {
-      if (isOnline()) { 
-          await api.createEncounter(enc); 
-          toast("Saved!"); 
-      } else { 
-          await queueEncounter(deviceKey, enc); 
-          toast("Queued offline"); 
+      await api.createEncounter(enc);
+      toast("Saved!");
+    } catch (e) {
+      if (e.message === "offline") {
+        await queueEncounter(deviceKey, enc);
+        toast("Queued offline");
+      } else {
+        alert("Backend Error: " + e.message);
+        toast("Failed to save");
+        return;
       }
-      $("#enc-symptoms").value = ""; 
-      $("#enc-diagnosis").value = ""; 
-      $("#enc-meds").value = "";
-      $("#enc-bp").value = "";
-      $("#enc-temp").value = "";
-      $("#enc-hr").value = "";
-      $("#enc-weight").value = "";
-      loadHistory(currentPatient.patient_id);
-    } catch (e) { 
-        alert("Backend Error: " + e.message); 
-        toast("Failed to save"); 
     }
+
+    $("#enc-symptoms").value = "";
+    $("#enc-diagnosis").value = "";
+    $("#enc-meds").value = "";
+    $("#enc-bp").value = "";
+    $("#enc-temp").value = "";
+    $("#enc-hr").value = "";
+    $("#enc-weight").value = "";
+    loadHistory(currentPatient.patient_id);
   };
 
-  // --- SAVE VACCINATION ---
+  // Save vaccination
   $("#btn-save-vax").onclick = async () => {
     if (!currentPatient) return;
     const body = {
@@ -352,10 +351,9 @@ async function init() {
     catch (e) { toast("Failed: " + e.message); }
   };
 
-  // --- SAVE MATERNAL RECORD ---
+  // Save maternal
   $("#btn-save-maternal").onclick = async () => {
     if (!currentPatient) return;
-    
     const bpString = $("#mat-bp").value || "";
     const bpMatch = bpString.match(/(\d+)\/(\d+)/);
     if (bpMatch) {
@@ -366,7 +364,6 @@ async function init() {
         if (!proceed) return;
       }
     }
-
     const body = {
       patient_id: currentPatient.patient_id, visit_date: $("#mat-date").value,
       gestational_age_weeks: $("#mat-age").value ? parseInt($("#mat-age").value) : null,
@@ -377,24 +374,21 @@ async function init() {
     catch (e) { toast("Failed: " + e.message); }
   };
 
-  // --- SAVE NUTRITION RECORD ---
+  // Save nutrition
   $("#btn-save-nutrition").onclick = async () => {
     if (!currentPatient) return;
     const muac = parseFloat($("#nut-muac").value);
     if (isNaN(muac) || muac <= 0) { alert("Please enter a valid MUAC measurement."); return; }
-
     if (muac < 11.5) {
       const proceed = confirm(`⚠️ CRITICAL ALERT: SAM DETECTED ⚠️\n\nMUAC is ${muac} cm (Severe Acute Malnutrition).\n\nPlease refer this child to the nearest health facility IMMEDIATELY.\n\nProceed with saving?`);
       if (!proceed) return;
     }
-
     const body = {
       patient_id: currentPatient.patient_id,
       muac_cm: muac,
       weight_kg: parseFloat($("#nut-weight").value) || null,
       height_cm: parseFloat($("#nut-height").value) || null
     };
-
     try {
       await api.addNutrition(body);
       toast("Nutrition record saved!");
@@ -403,7 +397,7 @@ async function init() {
     } catch (e) { alert("Failed: " + e.message); }
   };
 
-  // --- SAVE DOTS LOG ---
+  // Save DOTS
   $("#btn-save-dots").onclick = async () => {
     if (!currentPatient) return;
     const body = {
@@ -419,7 +413,7 @@ async function init() {
     } catch (e) { toast("Failed: " + e.message); }
   };
 
-  // --- INVENTORY / BILLING ---
+  // Inventory / billing
   $("#btn-add-inventory").onclick = async () => {
     const body = {
       drug_name: $("#inv-name").value, quantity: parseInt($("#inv-qty").value),
@@ -455,7 +449,7 @@ async function init() {
     } catch (e) { toast("Failed: " + e.message); }
   };
 
-  // --- REFERRALS ---
+  // Referrals
   $("#btn-create-referral").onclick = async () => {
     if (!currentPatient) { toast("Select a patient first."); return; }
     const body = {
@@ -472,7 +466,7 @@ async function init() {
     } catch (e) { toast("Failed: " + e.message); }
   };
 
-  // --- GUIDELINES ---
+  // Guidelines search
   $("#guide-search").oninput = async (e) => {
     const q = e.target.value.trim();
     try {
@@ -483,7 +477,7 @@ async function init() {
     } catch (e) { console.error(e); }
   };
 
-  // --- QR & PRINTS ---
+  // QR modal
   $("#btn-qr").onclick = () => {
     if (!currentPatient) return;
     const modal = document.getElementById("qr-modal");
@@ -493,6 +487,7 @@ async function init() {
     document.getElementById("qr-close").onclick = () => modal.style.display = "none";
   };
 
+  // Print report
   $("#btn-print").onclick = async () => {
     if (!currentPatient) return;
     try {
@@ -505,7 +500,7 @@ async function init() {
     } catch (e) { toast("Failed: " + e.message); }
   };
 
-  // --- DHIS2 ---
+  // DHIS2 export
   $("#btn-dhis2-export").onclick = async () => {
     const btn = $("#btn-dhis2-export");
     btn.textContent = "Exporting...";
@@ -526,21 +521,19 @@ async function init() {
     const container = $("#dhis2-summary-container");
     btn.textContent = "Loading...";
     btn.disabled = true;
-    
     try {
       const summary = await api.getDhis2Summary();
-      
-      const provHTML = summary.byProvince.length 
+      const provHTML = summary.byProvince.length
         ? summary.byProvince.map(p => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #cbd5e1;"><span>${p.province}</span><strong>${p.count}</strong></div>`).join('')
         : '<div style="color:#64748b;">No data</div>';
       $("#summary-province").innerHTML = provHTML;
 
-      const diagHTML = summary.byDiagnosis.length 
+      const diagHTML = summary.byDiagnosis.length
         ? summary.byDiagnosis.map(d => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #cbd5e1;"><span>${d.diagnosis}</span><strong>${d.count}</strong></div>`).join('')
         : '<div style="color:#64748b;">No data</div>';
       $("#summary-diagnosis").innerHTML = diagHTML;
 
-      const vaxHTML = summary.byVaccine.length 
+      const vaxHTML = summary.byVaccine.length
         ? summary.byVaccine.map(v => `<div style="display:flex; justify-content:space-between; padding: 8px; border-bottom: 1px solid #cbd5e1;"><span>${v.vaccine}</span><strong>${v.count}</strong></div>`).join('')
         : '<div style="color:#64748b;">No data</div>';
       $("#summary-vaccine").innerHTML = vaxHTML;
@@ -556,7 +549,7 @@ async function init() {
 }
 
 // ==========================================
-// LOADERS
+// LOADERS (unchanged)
 // ==========================================
 async function loadInboundReferrals() {
   try {
@@ -564,7 +557,6 @@ async function loadInboundReferrals() {
     const refs = await api.listInbound(facility);
     const container = document.getElementById("inbound-list");
     if (!refs.length) { container.innerHTML = '<div style="color:#64748b;">No pending referrals.</div>'; return; }
-    
     container.innerHTML = refs.map(r => `
       <div style="padding:12px;border-bottom:1px solid #cbd5e1;">
         <strong>${r.patient_id}</strong> - ${r.reason}<br>
@@ -672,38 +664,18 @@ async function loadMaternal(pid) {
   const timeline = $("#mat-timeline");
   const checklist = $("#anc-checklist");
   timeline.innerHTML = '<div style="color:#64748b;">Loading...</div>';
-  
   try {
     const history = await api.listMaternal(pid);
     const visitCount = history.length + 1;
     let checklistHTML = "";
-    
     if (visitCount === 1) {
-      checklistHTML = `
-        <ul style="padding-left: 20px; margin: 0;">
-          <li>Confirm pregnancy & calculate EDD</li>
-          <li>Check BP & Weight</li>
-          <li>Provide Iron & Folic Acid</li>
-          <li><strong>Malaria IPTP Dose 1</strong> (if > 13 weeks)</li>
-          <li>Tetanus Toxoid</li>
-        </ul>`;
+      checklistHTML = `<ul style="padding-left: 20px; margin: 0;"><li>Confirm pregnancy & calculate EDD</li><li>Check BP & Weight</li><li>Provide Iron & Folic Acid</li><li><strong>Malaria IPTP Dose 1</strong> (if > 13 weeks)</li><li>Tetanus Toxoid</li></ul>`;
     } else if (visitCount === 2 || visitCount === 3) {
-      checklistHTML = `
-        <ul style="padding-left: 20px; margin: 0;">
-          <li>Check BP & Weight</li>
-          <li><strong>Malaria IPTP Dose ${visitCount}</strong></li>
-          <li>Provide Iron & Folic Acid</li>
-        </ul>`;
+      checklistHTML = `<ul style="padding-left: 20px; margin: 0;"><li>Check BP & Weight</li><li><strong>Malaria IPTP Dose ${visitCount}</strong></li><li>Provide Iron & Folic Acid</li></ul>`;
     } else {
-      checklistHTML = `
-        <ul style="padding-left: 20px; margin: 0;">
-          <li>Check BP & Weight</li>
-          <li>Birth preparedness counseling</li>
-          <li>Refer if high risk (e.g., high BP)</li>
-        </ul>`;
+      checklistHTML = `<ul style="padding-left: 20px; margin: 0;"><li>Check BP & Weight</li><li>Birth preparedness counseling</li><li>Refer if high risk (e.g., high BP)</li></ul>`;
     }
     checklist.innerHTML = `<strong>This is Visit #${visitCount}. Ensure:</strong>${checklistHTML}`;
-
     timeline.innerHTML = history.length ? history.map(m => `
       <div class="timeline-item">
         <div class="timeline-date">${m.visit_date}</div>
@@ -713,9 +685,8 @@ async function loadMaternal(pid) {
         </div>
       </div>
     `).join('') : '<div style="color:#64748b;">None.</div>';
-    
-  } catch (e) { 
-    timeline.innerHTML = '<div style="color:#dc2626;">Failed to load.</div>'; 
+  } catch (e) {
+    timeline.innerHTML = '<div style="color:#dc2626;">Failed to load.</div>';
     checklist.innerHTML = '';
   }
 }
@@ -733,9 +704,9 @@ async function selectPatient(patient) {
     $("#allergy-alert").classList.remove("hidden");
     $("#det-allergies").textContent = patient.severe_allergies;
   } else { $("#allergy-alert").classList.add("hidden"); }
-  
+
   await cachePatient(deviceKey, patient);
-  
+
   try { loadHistory(patient.patient_id); } catch (e) { console.error(e); }
   try { loadVaccines(patient.patient_id); } catch (e) { console.error(e); }
   try { loadMaternal(patient.patient_id); } catch (e) { console.error(e); }
@@ -757,87 +728,40 @@ async function loadHistory(pid) {
   } catch (e) { timeline.innerHTML = '<div style="color:#dc2626;">Failed.</div>'; }
 }
 
-// ==========================================
-// ANALYTICS DASHBOARD
-// ==========================================
 let diagChartInstance = null;
 let timelineChartInstance = null;
 async function loadDashboard() {
   try {
-    // 1. Fetch the data
     const data = await api.getAnalytics();
-    
-    // 2. Get theme colors for charts
     const chartTextColor = getComputedStyle(document.documentElement).getPropertyValue('--chart-text').trim() || '#0f172a';
     const chartGridColor = getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#e2e8f0';
 
-    // 3. Update the numbers
     document.getElementById("stat-patients").textContent = data.total_patients;
     document.getElementById("stat-encounters").textContent = data.total_encounters;
 
-    // 4. Render the Doughnut Chart
     const diagCanvas = document.getElementById('chartDiagnoses');
     if (diagChartInstance) diagChartInstance.destroy();
-
     if (data.top_diagnoses && data.top_diagnoses.length > 0) {
       const labels = data.top_diagnoses.map(d => d.diagnosis);
       const counts = data.top_diagnoses.map(d => d.count);
-
       diagChartInstance = new Chart(diagCanvas, {
         type: 'doughnut',
-        data: {
-          labels: labels,
-          datasets: [{
-            data: counts,
-            backgroundColor: ['#1e3a8a', '#059669', '#f59e0b', '#dc2626', '#8b5cf6'],
-            borderWidth: 0
-          }]
-        },
-        options: {
-          responsive: true,
-          plugins: {
-            legend: { position: 'bottom', labels: { color: chartTextColor } }
-          }
-        }
+        data: { labels, datasets: [{ data: counts, backgroundColor: ['#1e3a8a', '#059669', '#f59e0b', '#dc2626', '#8b5cf6'], borderWidth: 0 }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: chartTextColor } } } }
       });
     }
 
-    // 5. Render the Line Chart
     const timelineCanvas = document.getElementById('chartTimeline');
     if (timelineChartInstance) timelineChartInstance.destroy();
-
     if (data.timeline && data.timeline.length > 0) {
       const labels = data.timeline.map(t => t.date);
       const counts = data.timeline.map(t => t.count);
-
       timelineChartInstance = new Chart(timelineCanvas, {
         type: 'line',
-        data: {
-          labels: labels,
-          datasets: [{
-            label: 'Encounters',
-            data: counts,
-            borderColor: '#38bdf8',
-            backgroundColor: 'rgba(56, 189, 248, 0.2)',
-            borderWidth: 2,
-            tension: 0.3,
-            fill: true,
-            pointBackgroundColor: '#38bdf8'
-          }]
-        },
-        options: {
-          responsive: true,
-          scales: {
-            y: { beginAtZero: true, ticks: { color: chartTextColor }, grid: { color: chartGridColor } },
-            x: { ticks: { color: chartTextColor }, grid: { display: false } }
-          },
-          plugins: {
-            legend: { display: false }
-          }
-        }
+        data: { labels, datasets: [{ label: 'Encounters', data: counts, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.2)', borderWidth: 2, tension: 0.3, fill: true, pointBackgroundColor: '#38bdf8' }] },
+        options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { color: chartTextColor }, grid: { color: chartGridColor } }, x: { ticks: { color: chartTextColor }, grid: { display: false } } }, plugins: { legend: { display: false } } }
       });
     }
-
   } catch (e) {
     console.warn("Could not load analytics:", e.message);
     document.getElementById("stat-patients").textContent = "-";
