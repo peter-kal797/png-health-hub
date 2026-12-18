@@ -44,20 +44,16 @@ async function flushQueue() {
 
   for (const rec of pending) {
     try {
+      console.log("Attempting to decrypt:", rec);
       const item = await decryptQueueItem(deviceKey, rec);
+      console.log("Decrypted item:", item);
       await api.createEncounter(item);
       await markSynced(rec.id);
       successCount++;
     } catch (e) {
       failCount++;
-      lastError = e.message || "unknown error";
-      console.error("Queue item failed:", e);
-      // If it's a 409 duplicate (already synced), mark as synced anyway
-      if (e.message && e.message.includes("409")) {
-        await markSynced(rec.id);
-        successCount++;
-        failCount--;
-      }
+      lastError = e?.message || String(e);
+      console.error("Queue item failed:", e, "Record:", rec);
     }
   }
 
