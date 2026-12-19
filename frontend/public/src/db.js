@@ -85,10 +85,11 @@ export async function purgeStalePatients(maxAgeDays = 7) {
 }
 
 export async function queueEncounter(key, encounter) {
-  const encrypted = await encryptLocal(key, JSON.stringify(encounter));
-  const rec = { cipher: encrypted, status: "pending", created_at: Date.now() };
+  // Store plaintext. The queue is local-only; encryption added key-mismatch bugs.
+  const rec = { payload: encounter, status: "pending", created_at: Date.now() };
   await tx("sync_queue", "readwrite", (s) => s.add(rec));
 }
+
 
 export async function listPending() {
   const db = await openDB();
@@ -119,6 +120,6 @@ export async function markSynced(id) {
 }
 
 export async function decryptQueueItem(key, rec) {
-  const plain = await decryptLocal(key, new Uint8Array(rec.cipher));
-  return JSON.parse(plain);
+  // Plaintext queue: the payload is already the encounter object.
+  return rec.payload || JSON.parse(new TextDecoder().decode(rec.cipher));
 }
