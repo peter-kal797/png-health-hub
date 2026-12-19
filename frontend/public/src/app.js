@@ -335,11 +335,13 @@ async function init() {
       await api.createEncounter(enc);
       toast("Saved!");
     } catch (e) {
-      if (e.message === "offline") {
+      const msg = e?.message || "";
+      const isNetwork = /offline|fetch|network|aborted|http 5\d\d/i.test(msg);
+      if (isNetwork) {
         await queueEncounter(deviceKey, enc);
         toast("Queued offline");
       } else {
-        alert("Backend Error: " + e.message);
+        alert("Backend Error: " + msg);
         toast("Failed to save");
         return;
       }
